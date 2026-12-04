@@ -308,8 +308,8 @@ function lessonsFor(date){
 function doneOf(sid){return S.lessons.filter(l=>l.studentId===sid&&l.status==='done').sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))}
 function balance(sid){
   const done=doneOf(sid),charged=done.reduce((t,l)=>t+(+l.price||0),0);
-  const unpaid=done.filter(l=>!l.paid);const debt=unpaid.reduce((t,l)=>t+(+l.price||0),0);
-  return {charged,paid:charged-debt,debt,credit:0,unpaid,done};
+  const unpaid=done.filter(l=>!l.paid);const ld=unpaid.reduce((t,l)=>t+(+l.price||0),0);const prev=Math.max(0,+(stuById(sid)?.prevDebt)||0);
+  return {charged,paid:charged-ld,debt:ld+prev,lessonDebt:ld,prev,credit:0,unpaid,done};
 }
 const pdBtn=l=>`<button class="pd ${l.paid?'on':''}" data-act="paid" data-id="${esc(l.id)}" aria-pressed="${l.paid?'true':'false'}">${l.paid?'Оплачено':'Не оплачено'}</button>`;
 function lastDone(sid){const d=doneOf(sid);return d[d.length-1]}
@@ -463,7 +463,7 @@ function reportText(s,b,cov,aA,aP,nx){
 function debtText(s,b){
   const ls=b.unpaid.map(l=>human(l.date)).join(', ');
   return `Здравствуйте${s.parentName?', '+first(s.parentName):''}! Напоминаю об оплате уроков физики (${first(s.name)}).\n`
-  +`Уроки: ${ls} (${b.unpaid.length} × ${money(s.price)}).\nК оплате: ${money(b.debt)}. Спасибо!`;
+  +(b.prev?`Долг за прошлые уроки: ${money(b.prev)}.\n`:'')+(b.unpaid.length?`Уроки: ${ls} (${money(b.lessonDebt)}).\n`:'')+`К оплате: ${money(b.debt)}. Спасибо!`;
 }
 
 function vPay(){
@@ -476,8 +476,11 @@ function vPay(){
   for(const {s,b} of rows){const open=ui.openDebt===s.id;
     h+=`<div style="display:flex;flex-direction:column;gap:0"><button class="debt-row" data-act="debtOpen" data-id="${esc(s.id)}" aria-expanded="${open}" style="${open?'border-radius:16px 16px 0 0':''}">
       <b style="font-size:16px">${esc(s.name)}</b><span class="amt" style="color:${b.debt>0?'var(--bad)':'var(--ok)'}">${money(b.debt)}</span>
-      <span class="note">${b.done.length} ${plural(b.done.length,'урок','урока','уроков')} на ${money(b.charged)}</span><span class="note" style="text-align:right">${b.debt>0?`не оплачено ${b.unpaid.length} ${plural(b.unpaid.length,'урок','урока','уроков')}`:'всё оплачено'}</span></button>
-    ${open?`<div class="card" style="border-radius:0 0 16px 16px;border-top:1px solid var(--line);padding-top:10px">${b.unpaid.length?b.unpaid.map(l=>`<div class="between"><span style="font-size:14px"><b>${esc(human(l.date))}</b> <span class="note">· ${esc(l.topic||'без темы')} · ${money(l.price)}</span></span>${pdBtn(l)}</div>`).join(''):'<div class="note">Неоплаченных уроков нет.</div>'}
+      <span class="note">${b.done.length} ${plural(b.done.length,'урок','урока','уроков')} на ${money(b.charged)}</span><span class="note" style="text-align:right">${b.debt>0?[b.unpaid.length?`${b.unpaid.length} ${plural(b.unpaid.length,'урок','урока','уроков')}`:'',b.prev?`старый ${money(b.prev)}`:''].filter(Boolean).join(' + '):'всё оплачено'}</span></button>
+    ${open?`<div class="card" style="border-radius:0 0 16px 16px;border-top:1px solid var(--line);padding-top:10px">
+      <label class="f">Долг до приложения (старый), ₸<span class="row"><input id="pv_${esc(s.id)}" type="number" inputmode="numeric" value="${b.prev||''}" placeholder="0" style="flex:1"><button class="btn sm pri" data-act="savePrev" data-id="${esc(s.id)}">Сохранить</button></span></label>
+      <div class="note" style="margin-top:-6px">Добавляется к долгу за уроки. Когда родитель оплатит, поставьте 0 или нажмите «Всё оплачено».</div>
+      ${b.unpaid.length?b.unpaid.map(l=>`<div class="between"><span style="font-size:14px"><b>${esc(human(l.date))}</b> <span class="note">· ${esc(l.topic||'без темы')} · ${money(l.price)}</span></span>${pdBtn(l)}</div>`).join(''):'<div class="note">Неоплаченных уроков в приложении нет.</div>'}
       ${b.debt>0?`<div class="row"><a class="btn sm grow" style="background:var(--chip);border-color:var(--chip);color:var(--acc-ink)" href="${esc(waLink(s.parentPhone,debtText(s,b)))}" target="_blank" rel="noopener">${ic('wa')}Напомнить</a><button class="btn sm dark" data-act="payAll" data-id="${esc(s.id)}">Всё оплачено</button></div>`:''}</div>`:''}</div>`}
   h+=`<section class="gold"><div class="between" style="align-items:flex-start"><div><div class="lbl">Всего должны</div><div class="big">${money(total)}</div></div><span class="chipcard" aria-hidden="true"></span></div>
   <div class="pair"><span>Должников<b>${debtors}</b></span><span>Неоплаченных уроков<b>${cnt}</b></span></div></section>
@@ -533,7 +536,7 @@ function renderStudentSheet(id){
   <label class="f">Имя и фамилия<input id="s_name" value="${esc(s.name)}" autocomplete="off"></label>
   <div class="grid2"><label class="f">Класс<select id="s_grade">${['5','6','7','8','9','10','11','Студент','Другое'].map(g=>`<option ${String(s.grade)===g?'selected':''}>${g}</option>`).join('')}</select></label>
   <label class="f">Цель<select id="s_goal">${['Школа','ЕНТ','ЕГЭ','Олимпиада','Другое'].map(g=>`<option ${s.goal===g?'selected':''}>${g}</option>`).join('')}</select></label></div>
-  <label class="f">Цена урока, ₸<input id="s_price" type="number" inputmode="numeric" value="${esc(s.price)}"></label>
+  <div class="grid2"><label class="f">Цена урока, ₸<input id="s_price" type="number" inputmode="numeric" value="${esc(s.price)}"></label><label class="f">Старый долг, ₸<input id="s_prev" type="number" inputmode="numeric" value="${esc(s.prevDebt||'')}" placeholder="0"></label></div>
   <div class="grid2"><label class="f">Родитель<input id="s_pn" value="${esc(s.parentName)}" placeholder="Например, Сауле (мама)"></label>
   <label class="f">WhatsApp родителя<input id="s_pp" type="tel" value="${esc(s.parentPhone)}" placeholder="+7 7__ ___ __ __"></label></div>
   <div class="f" style="display:flex;flex-direction:column;gap:8px"><span class="note" style="font-weight:700">Расписание</span>
@@ -545,7 +548,7 @@ function renderStudentSheet(id){
 }
 function readStudentForm(){
   const s=ui.edit;const v=i=>document.getElementById(i)?.value??'';
-  s.name=v('s_name').trim();s.grade=v('s_grade');s.goal=v('s_goal');s.price=Math.max(0,+v('s_price')||0);s.parentName=v('s_pn').trim();s.parentPhone=v('s_pp').trim();
+  s.name=v('s_name').trim();s.grade=v('s_grade');s.goal=v('s_goal');s.price=Math.max(0,+v('s_price')||0);s.prevDebt=Math.max(0,Math.round(+v('s_prev')||0));s.parentName=v('s_pn').trim();s.parentPhone=v('s_pp').trim();
   const a=document.getElementById('s_active');if(a)s.active=a.checked;
   s.schedule=s.schedule.map((x,i)=>({day:+(layer.querySelector(`[data-sd="${i}"]`)?.value??x.day),time:layer.querySelector(`[data-st="${i}"]`)?.value||x.time}));
 }
@@ -667,7 +670,7 @@ document.addEventListener('click',async e=>{
   if(a==='slotAdd'){readStudentForm();ui.edit.schedule.push({day:0,time:'16:00'});renderStudentSheet(layer.querySelector('[data-act=saveStudent]').dataset.id);return}
   if(a==='slotDel'){readStudentForm();ui.edit.schedule.splice(+el.dataset.i,1);renderStudentSheet(layer.querySelector('[data-act=saveStudent]').dataset.id);return}
   if(a==='saveStudent'){readStudentForm();const s=ui.edit;if(!s.name){toast('Введите имя');return}
-    const sid=id||newId();const body={name:s.name,grade:s.grade,goal:s.goal,price:s.price,parentName:s.parentName,parentPhone:s.parentPhone,schedule:s.schedule,active:s.active!==false,covered:s.covered||{},since:s.since||ymd(new Date())};
+    const sid=id||newId();const body={name:s.name,grade:s.grade,goal:s.goal,price:s.price,parentName:s.parentName,parentPhone:s.parentPhone,schedule:s.schedule,active:s.active!==false,covered:s.covered||{},prevDebt:s.prevDebt||0,since:s.since||ymd(new Date())};
     try{await save('students',sid,body);closeSheet();toast('Сохранено')}catch(_){}return}
   if(a==='askDelStudent'){shConfirm('Ученик, его уроки и оплаты будут удалены без возможности восстановления. Можно вместо этого снять галочку «Занимается сейчас».','delStudent',id);return}
   if(a==='delStudent'){closeSheet();for(const l of S.lessons.filter(l=>l.studentId===id))await del('lessons',l.id);for(const p of S.payments.filter(p=>p.studentId===id))await del('payments',p.id);await del('students',id);ui.tab='students';render();toast('Ученик удалён');return}
@@ -685,9 +688,10 @@ document.addEventListener('click',async e=>{
     const dn=document.getElementById('n_done').checked,lid='x'+newId();
     try{await save('lessons',lid,{studentId:sid,date:d,time:t,status:dn?'done':'planned',price:s.price,paid:false,paidAt:'',updatedAt:Date.now()});closeSheet();ui.date=d;ui.view='day';if(ui.tab==='today')render();toast('Урок добавлен');if(dn)setTimeout(()=>shLesson(lid,d),250)}catch(_){}return}
   if(a==='quickAdd'){shNewLesson(true);return}
+  if(a==='savePrev'){const v=Math.max(0,Math.round(+document.getElementById('pv_'+id).value||0));try{await db.collection('students').doc(id).update({prevDebt:v});toast('Сохранено')}catch(_){toast('Не удалось сохранить')}return}
   if(a==='debtOpen'){ui.openDebt=ui.openDebt===id?null:id;render();return}
   if(a==='paid'){const l=S.lessons.find(x=>x.id===id);if(!l)return;const v=!l.paid;try{await db.collection('lessons').doc(id).update({paid:v,paidAt:v?ymd(new Date()):''})}catch(_){toast('Не удалось сохранить')}return}
-  if(a==='payAll'){const ls=balance(id).unpaid;for(const l of ls){try{await db.collection('lessons').doc(l.id).update({paid:true,paidAt:ymd(new Date())})}catch(_){toast('Не удалось сохранить');break}}toast('Отмечено как оплачено');return}
+  if(a==='payAll'){const ls=balance(id).unpaid;if(stuById(id)?.prevDebt){try{await db.collection('students').doc(id).update({prevDebt:0})}catch(_){}}for(const l of ls){try{await db.collection('lessons').doc(l.id).update({paid:true,paidAt:ymd(new Date())})}catch(_){toast('Не удалось сохранить');break}}toast('Отмечено как оплачено');return}
   if(a==='lpaid'){readLessonForm();ui.les.paid=!ui.les.paid;renderLessonSheet();return}
   if(a==='payPreset'){document.getElementById('p_a').value=el.dataset.v;return}
   if(a==='savePay'){const sid=document.getElementById('p_s').value,amt=+document.getElementById('p_a').value;if(!sid||!(amt>0)){toast('Введите сумму');return}
