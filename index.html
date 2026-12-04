@@ -62,7 +62,12 @@ h2{margin:0;font-size:18px;font-weight:800}
 .item .m{flex:1;display:flex;flex-direction:column;gap:2px}
 .item .m b{font-size:15px}
 .item .m span{font-size:13px;color:var(--muted)}
-.av{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;color:#151827;flex:none}
+.av{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;color:#151827;flex:none;overflow:hidden}
+.av svg{width:100%;height:100%;display:block}
+.avpick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.avpick button{aspect-ratio:1;border-radius:16px;border:2px solid transparent;padding:0;overflow:hidden;cursor:pointer;background:var(--bg);font-weight:800;font-size:15px}
+.avpick button.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--card) inset}
+.avpick svg{width:100%;height:100%;display:block}
 .next{background:var(--acc);color:#fff;border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:14px}
 .next .pill{font-size:13px;font-weight:700;background:rgba(255,255,255,.18);padding:6px 10px;border-radius:999px}
 .next .box{background:rgba(255,255,255,.12);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-size:14px}
@@ -272,6 +277,27 @@ const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const dow=d=>(d.getDay()+6)%7;
 const human=s=>{const d=pd(s);return `${d.getDate()} ${MON_G[d.getMonth()]}`};
+const AV={
+ b1:{bg:'#C7D2FE',skin:'#F1C9A5',hair:'#2B2118',shirt:'#4338CA',style:'short'},
+ b2:{bg:'#FDE68A',skin:'#E0AC85',hair:'#5A3A22',shirt:'#0F766E',style:'spiky'},
+ b3:{bg:'#BBF7D0',skin:'#F1C9A5',hair:'#1F1A17',shirt:'#B45309',style:'cap'},
+ b4:{bg:'#BAE6FD',skin:'#E8B892',hair:'#3B2A1E',shirt:'#334155',style:'glasses'},
+ g1:{bg:'#FBCFE8',skin:'#F1C9A5',hair:'#2B2118',shirt:'#BE185D',style:'long'},
+ g2:{bg:'#DDD6FE',skin:'#E0AC85',hair:'#5A3A22',shirt:'#6D28D9',style:'pony'},
+ g3:{bg:'#FED7AA',skin:'#F1C9A5',hair:'#1F1A17',shirt:'#C2410C',style:'buns'},
+ g4:{bg:'#A7F3D0',skin:'#E8B892',hair:'#8A5A2B',shirt:'#047857',style:'bob'}};
+function avSVG(k){const a=AV[k];if(!a)return '';const {bg,skin,hair,shirt,style}=a;const girl=k[0]==='g';
+ let back='',front='',acc='';
+ if(style==='short')front=`<path d="M19 29c0-9 6-14 13-14s13 5 13 14c-3-4-7-6-13-6s-10 2-13 6z" fill="${hair}"/>`;
+ if(style==='spiky')front=`<path d="M19 29l1-9 4 3 3-7 4 5 4-6 3 6 4-3 2 11c-4-3-8-5-13-5s-9 2-13 5z" fill="${hair}"/>`;
+ if(style==='cap'){front=`<path d="M19 30c0-4 1-6 3-7h20c2 1 3 3 3 7c-4-3-8-4-13-4s-9 1-13 4z" fill="${hair}"/>`;acc=`<path d="M18 25c0-8 6-12 14-12s14 4 14 12z" fill="#DC2626"/><path d="M32 23h17a3 3 0 0 1 0 5H32z" fill="#B91C1C"/><circle cx="32" cy="13.5" r="1.6" fill="#B91C1C"/>`}
+ if(style==='glasses'){front=`<path d="M19 28c0-9 6-13 13-13s13 4 13 12c-6 0-11-2-14-6-2 4-7 7-12 7z" fill="${hair}"/>`;acc=`<g fill="none" stroke="#151827" stroke-width="1.6"><circle cx="27" cy="31" r="3.6"/><circle cx="37" cy="31" r="3.6"/><path d="M30.6 31h2.8"/></g>`}
+ if(style==='long'){back=`<path d="M16 34c0-12 6-19 16-19s16 7 16 19v14H16z" fill="${hair}"/>`;front=`<path d="M19 29c2-9 7-13 13-13s11 4 13 13c-5-2-9-6-11-10-3 5-9 9-15 10z" fill="${hair}"/>`}
+ if(style==='pony'){back=`<path d="M44 18c6 1 9 7 7 15-1 4-4 6-6 5 2-6 1-12-3-15z" fill="${hair}"/>`;front=`<path d="M19 29c0-9 6-14 13-14s13 5 13 14c-2-3-6-6-13-6s-11 3-13 6z" fill="${hair}"/>`;acc=`<circle cx="45" cy="19" r="2.2" fill="#F472B6"/>`}
+ if(style==='buns'){back=`<circle cx="20" cy="18" r="6" fill="${hair}"/><circle cx="44" cy="18" r="6" fill="${hair}"/>`;front=`<path d="M19 29c0-9 6-14 13-14s13 5 13 14c-3-4-8-7-13-7s-10 3-13 7z" fill="${hair}"/>`}
+ if(style==='bob'){back=`<path d="M17 36c-1-13 5-20 15-20s16 7 15 20c-2 2-4 2-5 0H22c-1 2-3 2-5 0z" fill="${hair}"/>`;front=`<path d="M19 28c1-8 6-12 13-12s12 4 13 12c-5 0-10-2-13-6-3 4-8 6-13 6z" fill="${hair}"/>`;acc=`<path d="M40 15l5-4v8zM50 15l-5-4v8z" fill="#F43F5E"/><circle cx="45" cy="15" r="1.6" fill="#BE123C"/>`}
+ return `<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="${bg}"/>${back}<path d="M12 66c1-12 9-18 20-18s19 6 20 18z" fill="${shirt}"/><rect x="28.5" y="40" width="7" height="9" rx="3" fill="${skin}"/><circle cx="32" cy="30" r="13" fill="${skin}"/>${girl?`<circle cx="24.5" cy="35" r="2.2" fill="#F9A8B8" opacity=".7"/><circle cx="39.5" cy="35" r="2.2" fill="#F9A8B8" opacity=".7"/>`:''}<circle cx="27" cy="31" r="1.7" fill="#1F1A17"/><circle cx="37" cy="31" r="1.7" fill="#1F1A17"/><path d="M28.5 36q3.5 3 7 0" fill="none" stroke="#7C2D12" stroke-width="1.6" stroke-linecap="round"/>${front}${acc}</svg>`}
+const avHTML=(s,st)=>`<span class="av" style="${st||''};background:${tint(s.id||s.name)}">${AV[s.avatar]?avSVG(s.avatar):esc(initials(s.name))}</span>`;
 const initials=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
 const tint=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;return TINTS[h%TINTS.length]};
 const phoneDigits=p=>{let d=String(p||'').replace(/\D/g,'');if(d.length===11&&d[0]==='8')d='7'+d.slice(1);if(d.length===10)d='7'+d;return d};
@@ -296,7 +322,7 @@ function lessonsFor(date){
     if(s.active===false)continue;
     if(s.since&&date<s.since)continue;
     for(const sl of (s.schedule||[])){
-      if(+sl.day!==wd)continue;
+      if(+sl.day!==wd||!sl.time)continue;
       const id=`${s.id}_${date}_${String(sl.time).replace(':','')}`;
       if(byId[id])continue;
       out.push({id,studentId:s.id,date,time:sl.time,status:'planned',virtual:true});
@@ -396,6 +422,8 @@ function vToday(){
     const topic=l.topic||(l.status==='planned'?ld?.nextTopic:'')||'';
     h+=`<div class="li"><button class="item" data-act="lesson" data-id="${esc(l.id)}" data-date="${esc(date)}"><span class="t">${esc(l.time)}</span><span class="m"><b>${esc(s.name)}${s.grade?` · ${esc(s.grade)} кл`:''}</b><span>${esc(topic||'Тема не указана')}</span></span>${l.status==='done'?'':statusChip(l,nxt&&nxt.id===l.id)}</button>${l.status==='done'?pdBtn(l):''}</div>`}
   h+=`</section>`;
+  const und=S.students.filter(s=>s.active!==false&&(!(s.schedule||[]).length||(s.schedule||[]).some(x=>+x.day<0||!x.time)));
+  if(und.length)h+=`<section class="card" style="gap:10px"><b>Не решено время занятий</b><div class="chips">${und.map(s=>`<button class="tg" data-act="editStudent" data-id="${esc(s.id)}">${esc(s.name)}</button>`).join('')}</div><div class="note">Нажмите на ученика, чтобы указать день и время.</div></section>`;
   if(debtSum>0)h+=`<button class="item" data-act="tab" data-tab="pay" style="background:var(--bad-bg);color:var(--bad)">${ic('pay')}<span class="m"><b style="color:var(--bad)">${debtors.length} ${plural(debtors.length,'родитель должен','родителя должны','родителей должны')} ${money(debtSum)}</b></span><b>Открыть</b></button>`;
   return h;
 }
@@ -419,8 +447,8 @@ function vStudents(){
   if(!list.length)h+=`<div class="card note">Никого не найдено.</div>`;
   for(const s of list){const b=balance(s.id);
     const chip=b.debt>0?`<span class="chip c-bad">Не оплачено ${money(b.debt)}</span>`:`<span class="chip c-ok">Оплачено</span>`;
-    const sch=(s.schedule||[]).slice().sort((a,b)=>a.day-b.day).map(x=>`${DAYS[x.day]} ${x.time}`).join(', ')||'Без расписания';
-    h+=`<button class="item" data-act="student" data-id="${esc(s.id)}" style="flex-direction:column;align-items:stretch"><span class="row"><span class="av" style="background:${tint(s.id)}">${esc(initials(s.name))}</span><span class="m"><b>${esc(s.name)}</b><span>${s.grade?esc(s.grade)+' класс · ':''}${esc(s.goal||'Школа')}</span></span>${chip}</span>
+    const sch=(s.schedule||[]).slice().sort((a,b)=>a.day-b.day).map(x=>`${DAYS[x.day]||'день ?'} ${x.time||'время ?'}`).join(', ')||'Расписание не решено';
+    h+=`<button class="item" data-act="student" data-id="${esc(s.id)}" style="flex-direction:column;align-items:stretch"><span class="row">${avHTML(s)}<span class="m"><b>${esc(s.name)}</b><span>${s.grade?esc(s.grade)+' класс · ':''}${esc(s.goal||'Школа')}</span></span>${chip}</span>
     <span class="between" style="font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px"><span>${esc(sch)}</span><b style="color:var(--ink)">${money(s.price)} / урок</b></span></button>`}
   return h;
 }
@@ -430,7 +458,7 @@ function vStudent(){
   const b=balance(s.id),ld=b.done[b.done.length-1],nx=nextSlot(s),cov=covered(s);
   const rated=b.done.filter(l=>l.activity);const aA=avg(rated.map(l=>+l.activity)),aP=avg(rated.map(l=>+l.performance||0).filter(Boolean));
   let h=`<div class="between"><button class="btn sm" data-act="tab" data-tab="students" style="border:0;background:none;color:var(--acc-ink);padding:0">${ic('back')}Ученики</button><button class="btn sm" data-act="editStudent" data-id="${esc(s.id)}">Изменить</button></div>
-  <header class="row" style="gap:14px"><span class="av" style="width:64px;height:64px;border-radius:20px;font-size:22px;background:${tint(s.id)}">${esc(initials(s.name))}</span><div><h1 style="font-size:28px">${esc(s.name)}</h1><div class="sub">${s.grade?esc(s.grade)+' класс · ':''}цель: ${esc(s.goal||'школа')}</div></div></header>
+  <header class="row" style="gap:14px">${avHTML(s,'width:72px;height:72px;border-radius:22px;font-size:22px')}<div><h1 style="font-size:28px">${esc(s.name)}</h1><div class="sub">${s.grade?esc(s.grade)+' класс · ':''}цель: ${esc(s.goal||'школа')}</div></div></header>
   <div class="tiles"><div class="tile"><b>${b.done.length}</b><span>${plural(b.done.length,'урок','урока','уроков')}</span></div><div class="tile"><b>${money(s.price)}</b><span>за урок</span></div>${b.debt>0?`<div class="tile" style="background:var(--bad-bg)"><b style="color:var(--bad)">${money(b.debt)}</b><span style="color:var(--bad)">не оплачено · ${b.unpaid.length} ${plural(b.unpaid.length,'урок','урока','уроков')}</span></div>`:`<div class="tile" style="background:var(--ok-bg)"><b style="color:var(--ok)">${money(0)}</b><span style="color:var(--ok)">всё оплачено</span></div>`}</div>`;
   const rep=reportText(s,b,cov,aA,aP,nx);
   h+=`<section class="card"><div class="between"><div><div class="note" style="font-weight:600">Родитель</div><b>${esc(s.parentName||'Не указан')}</b></div><span class="note">${esc(s.parentPhone||'')}</span></div>
@@ -533,6 +561,7 @@ function shStudent(id){
 function renderStudentSheet(id){
   const s=ui.edit;
   sheet(`${shHead(id?'Изменить ученика':'Новый ученик')}
+  <div class="f"><span>Аватар</span><div class="avpick" role="group" aria-label="Аватар">${['','b1','b2','b3','b4','g1','g2','g3','g4'].map(k=>`<button class="${(s.avatar||'')===k?'on':''}" data-act="avPick" data-v="${k}" aria-label="${k?(k[0]==='b'?'Мальчик ':'Девочка ')+k[1]:'Буквы'}" aria-pressed="${(s.avatar||'')===k}">${k?avSVG(k):'Аб'}</button>`).join('')}</div></div>
   <label class="f">Имя и фамилия<input id="s_name" value="${esc(s.name)}" autocomplete="off"></label>
   <div class="grid2"><label class="f">Класс<select id="s_grade">${['5','6','7','8','9','10','11','Студент','Другое'].map(g=>`<option ${String(s.grade)===g?'selected':''}>${g}</option>`).join('')}</select></label>
   <label class="f">Цель<select id="s_goal">${['Школа','ЕНТ','ЕГЭ','Олимпиада','Другое'].map(g=>`<option ${s.goal===g?'selected':''}>${g}</option>`).join('')}</select></label></div>
@@ -540,7 +569,8 @@ function renderStudentSheet(id){
   <div class="grid2"><label class="f">Родитель<input id="s_pn" value="${esc(s.parentName)}" placeholder="Например, Сауле (мама)"></label>
   <label class="f">WhatsApp родителя<input id="s_pp" type="tel" value="${esc(s.parentPhone)}" placeholder="+7 7__ ___ __ __"></label></div>
   <div class="f" style="display:flex;flex-direction:column;gap:8px"><span class="note" style="font-weight:700">Расписание</span>
-  ${s.schedule.map((x,i)=>`<div class="row"><select class="f" data-sd="${i}" style="height:46px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:0 10px;flex:1" aria-label="День">${DAYS.map((d,j)=>`<option value="${j}" ${+x.day===j?'selected':''}>${d}</option>`).join('')}</select><input type="time" data-st="${i}" value="${esc(x.time)}" aria-label="Время" style="height:46px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:0 10px;flex:1"><button class="btn icon" data-act="slotDel" data-i="${i}" aria-label="Убрать день">${ic('x')}</button></div>`).join('')}
+  ${s.schedule.length?'':'<div class="note">Расписание не решено. Добавьте день, когда договоритесь.</div>'}
+  ${s.schedule.map((x,i)=>`<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto;gap:8px;align-items:center"><select data-sd="${i}" style="height:46px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:0 8px;font-size:16px" aria-label="День"><option value="-1" ${+x.day===-1?'selected':''}>День ?</option>${DAYS.map((d,j)=>`<option value="${j}" ${+x.day===j?'selected':''}>${d}</option>`).join('')}</select>${x.time?`<input type="time" data-st="${i}" value="${esc(x.time)}" aria-label="Время" style="height:46px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:0 8px;font-size:16px;width:100%">`:`<span class="note" style="height:46px;display:flex;align-items:center;justify-content:center;border:1px dashed var(--line);border-radius:12px;text-align:center;line-height:1.1">время ?</span>`}<button class="tg ${x.time?'':'on'}" data-act="slotUnd" data-i="${i}" aria-pressed="${x.time?'false':'true'}" style="height:46px;border-radius:12px;padding:0 10px">Не решено</button><button class="btn icon" data-act="slotDel" data-i="${i}" aria-label="Убрать день">${ic('x')}</button></div>`).join('')}
   <button class="btn sm" data-act="slotAdd">${ic('plus')}Добавить день</button></div>
   ${id?`<label class="row" style="font-weight:700;font-size:15px"><input type="checkbox" id="s_active" ${s.active!==false?'checked':''} style="width:22px;height:22px"> Занимается сейчас</label>`:''}
   <button class="btn pri" data-act="saveStudent" data-id="${esc(id||'')}">Сохранить</button>
@@ -550,7 +580,7 @@ function readStudentForm(){
   const s=ui.edit;const v=i=>document.getElementById(i)?.value??'';
   s.name=v('s_name').trim();s.grade=v('s_grade');s.goal=v('s_goal');s.price=Math.max(0,+v('s_price')||0);s.prevDebt=Math.max(0,Math.round(+v('s_prev')||0));s.parentName=v('s_pn').trim();s.parentPhone=v('s_pp').trim();
   const a=document.getElementById('s_active');if(a)s.active=a.checked;
-  s.schedule=s.schedule.map((x,i)=>({day:+(layer.querySelector(`[data-sd="${i}"]`)?.value??x.day),time:layer.querySelector(`[data-st="${i}"]`)?.value||x.time}));
+  s.schedule=s.schedule.map((x,i)=>({day:+(layer.querySelector(`[data-sd="${i}"]`)?.value??x.day),time:x.time?(layer.querySelector(`[data-st="${i}"]`)?.value||x.time):''}));
 }
 
 function shLesson(id,date){
@@ -668,9 +698,11 @@ document.addEventListener('click',async e=>{
   if(a==='newStudent'){shStudent(null);return}
   if(a==='editStudent'){shStudent(id);return}
   if(a==='slotAdd'){readStudentForm();ui.edit.schedule.push({day:0,time:'16:00'});renderStudentSheet(layer.querySelector('[data-act=saveStudent]').dataset.id);return}
+  if(a==='avPick'){readStudentForm();ui.edit.avatar=el.dataset.v;renderStudentSheet(layer.querySelector('[data-act=saveStudent]').dataset.id);return}
+  if(a==='slotUnd'){readStudentForm();const sl=ui.edit.schedule[+el.dataset.i];sl.time=sl.time?'':'16:00';renderStudentSheet(layer.querySelector('[data-act=saveStudent]').dataset.id);return}
   if(a==='slotDel'){readStudentForm();ui.edit.schedule.splice(+el.dataset.i,1);renderStudentSheet(layer.querySelector('[data-act=saveStudent]').dataset.id);return}
   if(a==='saveStudent'){readStudentForm();const s=ui.edit;if(!s.name){toast('Введите имя');return}
-    const sid=id||newId();const body={name:s.name,grade:s.grade,goal:s.goal,price:s.price,parentName:s.parentName,parentPhone:s.parentPhone,schedule:s.schedule,active:s.active!==false,covered:s.covered||{},prevDebt:s.prevDebt||0,since:s.since||ymd(new Date())};
+    const sid=id||newId();const body={name:s.name,grade:s.grade,goal:s.goal,price:s.price,parentName:s.parentName,parentPhone:s.parentPhone,schedule:s.schedule,active:s.active!==false,covered:s.covered||{},prevDebt:s.prevDebt||0,avatar:s.avatar||'',since:s.since||ymd(new Date())};
     try{await save('students',sid,body);closeSheet();toast('Сохранено')}catch(_){}return}
   if(a==='askDelStudent'){shConfirm('Ученик, его уроки и оплаты будут удалены без возможности восстановления. Можно вместо этого снять галочку «Занимается сейчас».','delStudent',id);return}
   if(a==='delStudent'){closeSheet();for(const l of S.lessons.filter(l=>l.studentId===id))await del('lessons',l.id);for(const p of S.payments.filter(p=>p.studentId===id))await del('payments',p.id);await del('students',id);ui.tab='students';render();toast('Ученик удалён');return}
