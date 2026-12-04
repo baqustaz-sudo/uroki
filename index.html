@@ -103,9 +103,13 @@ label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:70
 .msg{background:var(--ok-bg);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px}
 .msg p{margin:0;background:var(--card);border-radius:14px 14px 14px 4px;padding:12px;font-size:14px;line-height:1.5;white-space:pre-line}
 .msg small{font-size:12px;font-weight:700;color:var(--ok)}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:8px max(8px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));z-index:5}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:8px max(8px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));z-index:5}
 nav.tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;color:var(--muted);cursor:pointer;min-height:48px}
 nav.tabs button.on{color:var(--acc-ink);font-weight:800}
+nav.tabs button.plus span{width:52px;height:52px;margin-top:-22px;border-radius:18px;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 18px rgba(67,56,202,.35)}
+nav.tabs button.plus svg{width:26px;height:26px;stroke-width:2.6}
+.debt-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;background:var(--card);border-radius:16px;padding:12px 14px;border:0;width:100%;text-align:left;cursor:pointer}
+.debt-row .amt{font-size:17px;font-weight:800;white-space:nowrap;text-align:right}
 svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ov{position:fixed;inset:0;background:rgba(10,12,20,.45);z-index:10;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--bg);width:100%;max-width:560px;max-height:92%;overflow:auto;border-radius:24px 24px 0 0;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px}
@@ -463,25 +467,21 @@ function debtText(s,b){
 }
 
 function vPay(){
-  const now=new Date(),mk=`${now.getFullYear()}-${pad(now.getMonth()+1)}`;
-  const rows=S.students.map(s=>({s,b:balance(s.id)}));
-  const debtors=rows.filter(x=>x.b.debt>0).sort((a,b)=>b.b.debt-a.b.debt);
-  const total=debtors.reduce((t,x)=>t+x.b.debt,0);
-  const paidL=S.lessons.filter(l=>l.status==='done'&&l.paid&&stuById(l.studentId));
-  const got=paidL.filter(l=>String(l.paidAt||l.date).startsWith(mk)).reduce((t,l)=>t+(+l.price||0),0);
-  let h=`<header><div class="sub">${MONTHS[now.getMonth()][0].toUpperCase()+MONTHS[now.getMonth()].slice(1)} ${now.getFullYear()}</div><h1>Оплаты</h1></header>
-  <section class="gold"><div class="between" style="align-items:flex-start"><div><div class="lbl">Ждёт оплаты</div><div class="big">${money(total)}</div></div><span class="chipcard" aria-hidden="true"></span></div>
-  <div class="pair"><span>Получено в этом месяце<b>${money(got)}</b></span><span>Должников<b>${debtors.length}</b></span></div></section>
-  <h2>Кто должен</h2><div class="note" style="margin-top:-8px">Нажмите на кнопку урока, чтобы переключить: красная — не оплачено, зелёная — оплачено.</div>`;
-  if(!debtors.length)h+=`<div class="card note">Все уроки оплачены.</div>`;
-  for(const {s,b} of debtors){
-    h+=`<div class="card"><div class="between"><div><b>${esc(s.parentName||'Родитель')}</b><div class="note">${esc(s.name)} · ${b.unpaid.length} ${plural(b.unpaid.length,'урок','урока','уроков')}</div></div><b style="font-size:17px;white-space:nowrap;color:var(--bad)">${money(b.debt)}</b></div>
-    ${b.unpaid.map(l=>`<div class="between" style="border-top:1px solid var(--line);padding-top:10px"><span style="font-size:14px"><b>${esc(human(l.date))}</b> <span class="note">· ${esc(l.topic||'без темы')} · ${money(l.price)}</span></span>${pdBtn(l)}</div>`).join('')}
-    <div class="row"><a class="btn sm grow" style="background:var(--chip);border-color:var(--chip);color:var(--acc-ink)" href="${esc(waLink(s.parentPhone,debtText(s,b)))}" target="_blank" rel="noopener">${ic('wa')}Напомнить в WhatsApp</a><button class="btn sm dark" data-act="payAll" data-id="${esc(s.id)}">Всё оплачено</button></div></div>`}
-  const recent=paidL.slice().sort((a,b)=>(b.paidAt||b.date).localeCompare(a.paidAt||a.date)).slice(0,12);
-  if(recent.length){h+=`<section class="card"><h2>Недавно оплачено</h2>`;
-    for(const l of recent){const s=stuById(l.studentId);h+=`<div class="between" style="border-top:1px solid var(--line);padding-top:10px"><div><b style="font-size:15px">${esc(s.name)}</b><div class="note">урок ${esc(human(l.date))} · ${money(l.price)}</div></div>${pdBtn(l)}</div>`}
-    h+=`</section>`}
+  const now=new Date();
+  const rows=S.students.map(s=>({s,b:balance(s.id)})).filter(x=>x.s.active!==false||x.b.debt>0).sort((a,b)=>b.b.debt-a.b.debt||String(a.s.name).localeCompare(String(b.s.name),'ru'));
+  const total=rows.reduce((t,x)=>t+x.b.debt,0),cnt=rows.reduce((t,x)=>t+x.b.unpaid.length,0),debtors=rows.filter(x=>x.b.debt>0).length;
+  let h=`<header><div class="sub">на ${now.getDate()} ${MON_G[now.getMonth()]}, ${pad(now.getHours())}:${pad(now.getMinutes())}</div><h1>Долг</h1></header>`;
+  if(!rows.length)return h+`<div class="card empty"><b>Учеников пока нет</b><span>Добавьте учеников, и здесь появится, кто сколько должен.</span></div>`;
+  h+=`<div class="between note" style="padding:0 4px;font-weight:700"><span>Ученик · проведено уроков</span><span>Долг</span></div>`;
+  for(const {s,b} of rows){const open=ui.openDebt===s.id;
+    h+=`<div style="display:flex;flex-direction:column;gap:0"><button class="debt-row" data-act="debtOpen" data-id="${esc(s.id)}" aria-expanded="${open}" style="${open?'border-radius:16px 16px 0 0':''}">
+      <b style="font-size:16px">${esc(s.name)}</b><span class="amt" style="color:${b.debt>0?'var(--bad)':'var(--ok)'}">${money(b.debt)}</span>
+      <span class="note">${b.done.length} ${plural(b.done.length,'урок','урока','уроков')} на ${money(b.charged)}</span><span class="note" style="text-align:right">${b.debt>0?`не оплачено ${b.unpaid.length} ${plural(b.unpaid.length,'урок','урока','уроков')}`:'всё оплачено'}</span></button>
+    ${open?`<div class="card" style="border-radius:0 0 16px 16px;border-top:1px solid var(--line);padding-top:10px">${b.unpaid.length?b.unpaid.map(l=>`<div class="between"><span style="font-size:14px"><b>${esc(human(l.date))}</b> <span class="note">· ${esc(l.topic||'без темы')} · ${money(l.price)}</span></span>${pdBtn(l)}</div>`).join(''):'<div class="note">Неоплаченных уроков нет.</div>'}
+      ${b.debt>0?`<div class="row"><a class="btn sm grow" style="background:var(--chip);border-color:var(--chip);color:var(--acc-ink)" href="${esc(waLink(s.parentPhone,debtText(s,b)))}" target="_blank" rel="noopener">${ic('wa')}Напомнить</a><button class="btn sm dark" data-act="payAll" data-id="${esc(s.id)}">Всё оплачено</button></div>`:''}</div>`:''}</div>`}
+  h+=`<section class="gold"><div class="between" style="align-items:flex-start"><div><div class="lbl">Всего должны</div><div class="big">${money(total)}</div></div><span class="chipcard" aria-hidden="true"></span></div>
+  <div class="pair"><span>Должников<b>${debtors}</b></span><span>Неоплаченных уроков<b>${cnt}</b></span></div></section>
+  <div class="note" style="text-align:center">Нажмите на ученика, чтобы отметить оплату по урокам.</div>`;
   return h;
 }
 
@@ -606,11 +606,14 @@ function readLessonForm(){
 }
 function refreshMsg(){const L=ui.les;if(!L)return;readLessonForm();const p=document.getElementById('l_msg'),a=document.getElementById('l_wa');const m=lessonMsg();if(p)p.textContent=m;if(a)a.href=waLink(stuById(L.studentId).parentPhone,m)}
 
-function shNewLesson(){
-  const act=S.students.filter(s=>s.active!==false);
-  sheet(`${shHead('Добавить урок')}<div class="note">Разовый или перенесённый урок. Постоянные уроки берутся из расписания ученика.</div>
-  <label class="f">Ученик<select id="n_s">${act.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select></label>
-  <div class="grid2"><label class="f">Дата<input id="n_d" type="date" value="${esc(ui.date)}"></label><label class="f">Время<input id="n_t" type="time" value="16:00"></label></div>
+function shNewLesson(quick){
+  const act=S.students.filter(s=>s.active!==false).sort((a,b)=>String(a.name).localeCompare(String(b.name),'ru'));
+  if(!act.length){toast('Сначала добавьте ученика');return}
+  const n=new Date(),t=`${pad(n.getHours())}:${pad(Math.floor(n.getMinutes()/15)*15)}`;
+  sheet(`${shHead('Внеплановый урок')}<div class="note">Дополнительный или перенесённый урок. Постоянные уроки берутся из расписания ученика.</div>
+  <label class="f">Ученик<select id="n_s">${act.map(s=>`<option value="${esc(s.id)}">${esc(s.name)} · ${money(s.price)}</option>`).join('')}</select></label>
+  <div class="grid2"><label class="f">Дата<input id="n_d" type="date" value="${quick?ymd(n):esc(ui.date)}"></label><label class="f">Время<input id="n_t" type="time" value="${t}"></label></div>
+  <label class="row" style="font-weight:700;font-size:15px"><input type="checkbox" id="n_done" ${quick?'checked':''} style="width:22px;height:22px"> Урок уже прошёл</label>
   <button class="btn pri" data-act="addLesson">Добавить</button>`);
 }
 function shPay(sid){
@@ -630,7 +633,8 @@ function shConfirm(text,act,id){sheet(`${shHead('Вы уверены?')}<div>${e
 /* ---------- render & events ---------- */
 function renderTabs(){
   const t=ui.tab==='student'?'students':ui.tab;
-  document.getElementById('tabs').innerHTML=[['today','Сегодня'],['students','Ученики'],['pay','Оплаты'],['stats','Статистика']].map(([k,n])=>`<button class="${t===k?'on':''}" data-act="tab" data-tab="${k}" ${t===k?'aria-current="page"':''}>${ic(k)}${n}</button>`).join('');
+  const b=([k,n])=>`<button class="${t===k?'on':''}" data-act="tab" data-tab="${k}" ${t===k?'aria-current="page"':''}>${ic(k)}${n}</button>`;
+  document.getElementById('tabs').innerHTML=b(['today','Сегодня'])+b(['students','Ученики'])+`<button class="plus" data-act="quickAdd" aria-label="Добавить внеплановый урок"><span>${ic('plus')}</span>Урок</button>`+b(['pay','Долг'])+b(['stats','Статистика']);
 }
 function go(){render();scrollTo(0,0);app.classList.remove('enter');void app.offsetWidth;app.classList.add('enter')}
 function render(){
@@ -678,7 +682,10 @@ document.addEventListener('click',async e=>{
   if(a==='delLesson'){const lid=ui.les.id;closeSheet();ui.les=null;await del('lessons',lid);toast('Урок удалён');return}
   if(a==='newLesson'){shNewLesson();return}
   if(a==='addLesson'){const sid=document.getElementById('n_s').value,d=document.getElementById('n_d').value,t=document.getElementById('n_t').value;if(!sid||!d||!t)return;const s=stuById(sid);
-    try{await save('lessons','x'+newId(),{studentId:sid,date:d,time:t,status:'planned',price:s.price,updatedAt:Date.now()});closeSheet();ui.date=d;render();toast('Урок добавлен')}catch(_){}return}
+    const dn=document.getElementById('n_done').checked,lid='x'+newId();
+    try{await save('lessons',lid,{studentId:sid,date:d,time:t,status:dn?'done':'planned',price:s.price,paid:false,paidAt:'',updatedAt:Date.now()});closeSheet();ui.date=d;ui.view='day';if(ui.tab==='today')render();toast('Урок добавлен');if(dn)setTimeout(()=>shLesson(lid,d),250)}catch(_){}return}
+  if(a==='quickAdd'){shNewLesson(true);return}
+  if(a==='debtOpen'){ui.openDebt=ui.openDebt===id?null:id;render();return}
   if(a==='paid'){const l=S.lessons.find(x=>x.id===id);if(!l)return;const v=!l.paid;try{await db.collection('lessons').doc(id).update({paid:v,paidAt:v?ymd(new Date()):''})}catch(_){toast('Не удалось сохранить')}return}
   if(a==='payAll'){const ls=balance(id).unpaid;for(const l of ls){try{await db.collection('lessons').doc(l.id).update({paid:true,paidAt:ymd(new Date())})}catch(_){toast('Не удалось сохранить');break}}toast('Отмечено как оплачено');return}
   if(a==='lpaid'){readLessonForm();ui.les.paid=!ui.les.paid;renderLessonSheet();return}
