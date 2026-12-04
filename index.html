@@ -12,6 +12,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
+<script src="lib/firebase-app-compat.js"></script>
+<script src="lib/firebase-auth-compat.js"></script>
+<script src="lib/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
 <title>Уроки физики</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -151,20 +155,85 @@ details summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--acc-in
 const KEY='uroki-data-v1',COLS=['students','lessons','payments'];
 let mem={};try{mem=JSON.parse(localStorage.getItem(KEY))||{}}catch(_){mem={}}
 for(const c of COLS)mem[c]=mem[c]||{};
-const subs={};
-const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(mem))}catch(e){throw {code:'quota_exceeded'}}};
-const emit=c=>{const docs=Object.entries(mem[c]).map(([id,d])=>({id,exists:true,data:()=>d}));(subs[c]||[]).forEach(f=>f({docs}))};
-const cl=o=>JSON.parse(JSON.stringify(o));
-const db={collection:c=>({onSnapshot(f){(subs[c]=subs[c]||[]).push(f);setTimeout(()=>emit(c),0);return()=>{}},
-  doc:id=>({async set(d){mem[c][id]=cl(d);persist();emit(c)},async update(d){if(!mem[c][id])throw{code:'invalid_argument'};Object.assign(mem[c][id],cl(d));persist();emit(c)},async delete(){delete mem[c][id];persist();emit(c)}})})};
-window.claude={use:async n=>n==='db'?db:null};
+const localCount=()=>COLS.reduce((t,c)=>t+Object.keys(mem[c]).length,0);
+const toast=t=>{const el=document.createElement('div');el.className='toast';el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.remove(),2600)};
+const escH=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let restoreImpl=null,pending=null;
+window.__restore=()=>{if(pending&&restoreImpl)restoreImpl(pending).then(()=>toast('Данные восстановлены')).catch(()=>toast('Не удалось восстановить'));pending=null};
+window.__cloud=null;
+
+/* ---------- local-only mode (no cloud config) ---------- */
+function localDB(){
+  const subs={};
+  const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(mem))}catch(e){throw {code:'quota_exceeded'}}};
+  const emit=c=>{const docs=Object.entries(mem[c]).map(([id,d])=>({id,exists:true,data:()=>d}));(subs[c]||[]).forEach(f=>f({docs}))};
+  const cl=o=>JSON.parse(JSON.stringify(o));
+  restoreImpl=async j=>{for(const c of COLS){mem[c]={};for(const d of (j[c]||[])){if(d&&d.id){const {id,...rest}=d;mem[c][id]=rest}}}persist();COLS.forEach(emit)};
+  return {collection:c=>({onSnapshot(f){(subs[c]=subs[c]||[]).push(f);setTimeout(()=>emit(c),0);return()=>{}},
+    doc:id=>({async set(d){mem[c][id]=cl(d);persist();emit(c)},async update(d){if(!mem[c][id])throw{code:'invalid_argument'};Object.assign(mem[c][id],cl(d));persist();emit(c)},async delete(){delete mem[c][id];persist();emit(c)}})})};
+}
+
+/* ---------- cloud mode (Firebase) ---------- */
+function cloudDB(){
+  return new Promise(resolve=>{
+    firebase.initializeApp(window.FIREBASE_CONFIG);
+    const auth=firebase.auth(),fs=firebase.firestore();
+    fs.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+    let done=false;
+    auth.onAuthStateChanged(async u=>{
+      if(!u){if(!done)showLogin(auth);return}
+      if(done)return;done=true;
+      const base=fs.collection('users').doc(u.uid);
+      const col=c=>base.collection(c);
+      async function writeAll(j,wipe){
+        const ops=[];
+        if(wipe)for(const c of COLS){const snap=await col(c).get();snap.forEach(d=>ops.push(b=>b.delete(d.ref)))}
+        for(const c of COLS)for(const d of (j[c]||[])){if(d&&d.id){const {id,...rest}=d;ops.push(b=>b.set(col(c).doc(String(id)),rest))}}
+        for(let i=0;i<ops.length;i+=400){const b=fs.batch();ops.slice(i,i+400).forEach(f=>f(b));await b.commit()}
+      }
+      restoreImpl=j=>writeAll(j,true);
+      document.getElementById('app').innerHTML='<div class="empty"><b>Синхронизация…</b></div>';
+      try{
+        const mk='uroki-migrated-'+u.uid;let migrated=null;try{migrated=localStorage.getItem(mk)}catch(_){}
+        if(!migrated&&localCount()){
+          const remote=await col('students').limit(1).get();
+          if(remote.empty){const j={};for(const c of COLS)j[c]=Object.entries(mem[c]).map(([id,d])=>({id,...d}));await writeAll(j,false);toast('Данные с телефона перенесены в облако')}
+          try{localStorage.setItem(mk,'1')}catch(_){}
+        }
+      }catch(e){toast('Не удалось перенести данные: проверьте интернет')}
+      window.__cloud={email:u.email,signOut:()=>auth.signOut().then(()=>location.reload())};
+      resolve({collection:c=>col(c)});
+    });
+  });
+}
+function showLogin(auth){
+  const app=document.getElementById('app');
+  app.innerHTML=`<header style="padding-top:24px"><div class="sub">Уроки физики</div><h1>Вход</h1></header>
+  <form class="card" id="loginForm" novalidate>
+    <div class="note">Данные хранятся в облаке и видны только вам. Войдите на любом телефоне той же почтой и паролем.</div>
+    <label class="f">Почта<input id="lg_e" type="email" autocomplete="username" inputmode="email" required></label>
+    <label class="f">Пароль (не меньше 6 символов)<input id="lg_p" type="password" autocomplete="current-password" required></label>
+    <div id="lg_err" class="note" style="color:var(--bad)"></div>
+    <button class="btn pri" type="submit">Войти</button>
+    <button class="btn" type="button" id="lg_new">Первый раз: создать аккаунт</button>
+    <button class="btn sm" type="button" id="lg_reset" style="border:0;background:none;color:var(--acc-ink)">Забыли пароль?</button>
+  </form>`;
+  document.getElementById('tabs').innerHTML='';
+  const msg={'auth/invalid-credential':'Неверная почта или пароль','auth/wrong-password':'Неверный пароль','auth/user-not-found':'Такого аккаунта нет. Нажмите «создать аккаунт»','auth/email-already-in-use':'Аккаунт уже есть, просто войдите','auth/weak-password':'Пароль слишком короткий','auth/invalid-email':'Проверьте почту','auth/network-request-failed':'Нет интернета','auth/too-many-requests':'Слишком много попыток, подождите минуту','auth/operation-not-allowed':'Вход по почте не включён в Firebase'};
+  const err=e=>{document.getElementById('lg_err').textContent=msg[e&&e.code]||('Ошибка: '+(e&&e.code||e))};
+  const ep=()=>[document.getElementById('lg_e').value.trim(),document.getElementById('lg_p').value];
+  document.getElementById('loginForm').addEventListener('submit',e=>{e.preventDefault();const [m,p]=ep();auth.signInWithEmailAndPassword(m,p).catch(err)});
+  document.getElementById('lg_new').addEventListener('click',()=>{const [m,p]=ep();auth.createUserWithEmailAndPassword(m,p).catch(err)});
+  document.getElementById('lg_reset').addEventListener('click',()=>{const [m]=ep();if(!m){err({code:'auth/invalid-email'});return}auth.sendPasswordResetEmail(m).then(()=>{document.getElementById('lg_err').textContent='Письмо для смены пароля отправлено на '+m}).catch(err)});
+}
+
+const ready=(window.FIREBASE_CONFIG&&window.firebase)?cloudDB():Promise.resolve(localDB());
+window.claude={use:async n=>n==='db'?ready:null};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-let pending=null;
-window.__restore=()=>{if(!pending)return;for(const c of COLS){mem[c]={};for(const d of (pending[c]||[])){if(d&&d.id){const {id,...rest}=d;mem[c][id]=rest}}}persist();COLS.forEach(emit);pending=null};
 document.getElementById('restoreFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const j=JSON.parse(await f.text());if(!Array.isArray(j.students))throw 0;pending=j;
-    document.getElementById('layer').innerHTML=`<div class="ov"><div class="sheet" role="dialog" aria-modal="true"><h2 style="font-size:22px">Восстановить копию?</h2><div>В копии: учеников ${j.students.length}, уроков ${(j.lessons||[]).length}. Текущие данные на телефоне будут заменены.</div><button class="btn pri" data-act="restoreOk">Восстановить</button><button class="btn" data-act="close">Отмена</button></div></div>`;
-  }catch(_){const t=document.createElement('div');t.className='toast';t.textContent='Это не файл копии';document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}});
+    document.getElementById('layer').innerHTML=`<div class="ov"><div class="sheet" role="dialog" aria-modal="true"><h2 style="font-size:22px">Восстановить копию?</h2><div>В копии: учеников ${j.students.length}, уроков ${(j.lessons||[]).length}. Текущие данные будут заменены.</div><button class="btn pri" data-act="restoreOk">Восстановить</button><button class="btn" data-act="close">Отмена</button></div></div>`;
+  }catch(_){toast('Это не файл копии')}});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
 </script>
@@ -444,7 +513,7 @@ function vStats(){
   ${owed>0?`<button class="item" data-act="tab" data-tab="pay" style="background:var(--warn-bg)"><span class="m"><b style="color:var(--warn)">Не оплачено всего: ${money(owed)}</b></span><b style="color:var(--warn)">Открыть</b></button>`:''}`;
   const per=S.students.map(s=>{const ls=done.filter(l=>l.studentId===s.id);const r=ls.filter(l=>l.activity);return{s,n:ls.length,e:ls.reduce((t,l)=>t+(+l.price||0),0),a:avg(r.map(l=>+l.activity)),p:avg(r.map(l=>+l.performance||0).filter(Boolean))}}).filter(x=>x.n).sort((a,b)=>b.e-a.e);
   h+=`<section class="card"><h2>По ученикам</h2>${per.length?`<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Ученик</th><th class="n">Уроки</th><th class="n">Доход</th><th class="n">Акт.</th><th class="n">Усп.</th></tr></thead><tbody>${per.map(x=>`<tr data-act="student" data-id="${esc(x.s.id)}" style="cursor:pointer"><td><b>${esc(x.s.name)}</b></td><td class="n">${x.n}</td><td class="n">${money(x.e)}</td><td class="n">${f1(x.a)}</td><td class="n">${f1(x.p)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="note">В этом месяце проведённых уроков нет.</div>'}</section>
-  <section class="card"><h2>Резервная копия</h2><div class="note">Данные хранятся только на этом телефоне. Раз в неделю сохраняйте копию в «Файлы» или отправляйте себе в WhatsApp. ${(()=>{let d=null;try{d=localStorage.getItem('uroki-last-backup')}catch(_){}return d?`Последняя копия: ${esc(human(d))}.`:'Копий ещё не было.'})()}</div><button class="btn pri" data-act="backup">Сохранить копию</button><button class="btn" data-act="restore">Восстановить из копии</button></section>`;
+  <section class="card"><h2>${window.__cloud?'Облако и копия':'Резервная копия'}</h2>${window.__cloud?`<div class="between"><span class="note">Вход: <b style="color:var(--ink)">${esc(window.__cloud.email)}</b><br>Данные в облаке, видны только вам.</span><button class="btn sm" data-act="logout">Выйти</button></div>`:''}<div class="note">${window.__cloud?'Копия в файл — на всякий случай. ':'Данные хранятся только на этом телефоне. Раз в неделю сохраняйте копию в «Файлы» или отправляйте себе в WhatsApp. '}${(()=>{let d=null;try{d=localStorage.getItem('uroki-last-backup')}catch(_){}return d?`Последняя копия: ${esc(human(d))}.`:'Копий ещё не было.'})()}</div><button class="btn pri" data-act="backup">Сохранить копию</button><button class="btn" data-act="restore">Восстановить из копии</button></section>`;
   return h;
 }
 
@@ -565,7 +634,7 @@ function renderTabs(){
 }
 function go(){render();scrollTo(0,0);app.classList.remove('enter');void app.offsetWidth;app.classList.add('enter')}
 function render(){
-  if(!db){app.innerHTML=`<div class="card empty"><b>Хранилище недоступно</b><span>Разрешите сайту хранить данные в настройках Safari.</span></div>`;renderTabs();return}
+  if(!db){app.innerHTML=`<div class="empty"><b>Загрузка…</b></div>`;renderTabs();return}
   if(!(loaded.students&&loaded.lessons&&loaded.payments)){app.innerHTML='<div class="empty"><b>Загрузка…</b></div>';renderTabs();return}
   const f=document.activeElement&&document.activeElement.id==='q';
   app.innerHTML={today:vToday,students:vStudents,student:vStudent,pay:vPay,stats:vStats}[ui.tab]();
@@ -622,6 +691,7 @@ document.addEventListener('click',async e=>{
     try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Копия: Уроки физики'});localStorage.setItem('uroki-last-backup',ymd(new Date()));render();return}}catch(e){if(e&&e.name==='AbortError')return}
     const u=URL.createObjectURL(file);const x=document.createElement('a');x.href=u;x.download=name;document.body.appendChild(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);localStorage.setItem('uroki-last-backup',ymd(new Date()));render();return}
   if(a==='restore'){document.getElementById('restoreFile').click();return}
+  if(a==='logout'){window.__cloud&&window.__cloud.signOut();return}
   if(a==='restoreOk'){window.__restore&&window.__restore();closeSheet();toast('Данные восстановлены');return}
 });
 
