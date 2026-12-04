@@ -138,10 +138,12 @@ body{overscroll-behavior-y:none;-webkit-font-smoothing:antialiased}
 button,a{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .enter>*{animation:rise .32s cubic-bezier(.2,.8,.2,1) both}
 .enter>*:nth-child(2){animation-delay:.03s}.enter>*:nth-child(3){animation-delay:.06s}.enter>*:nth-child(n+4){animation-delay:.09s}
-.ov{animation:fade .2s ease both}.sheet{animation:up .32s cubic-bezier(.2,.8,.2,1) both}
+.ov{animation:fade .22s ease both}.sheet{animation:up .42s cubic-bezier(.22,1,.36,1) both;will-change:transform}
+.ov.out{animation:fadeOut .22s ease forwards}.ov.out .sheet{animation:down .22s cubic-bezier(.4,0,1,1) forwards}.ov.out .peek{animation:popOut .2s cubic-bezier(.4,0,1,1) forwards}
+@keyframes fadeOut{to{opacity:0}}@keyframes down{to{transform:translate3d(0,100%,0)}}@keyframes popOut{to{opacity:0;transform:scale(.92)}}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
-@keyframes up{from{transform:translateY(40px);opacity:.6}to{transform:none;opacity:1}}
+@keyframes up{from{transform:translate3d(0,100%,0)}to{transform:translate3d(0,0,0)}}
 @media (prefers-reduced-motion:reduce){.enter>*,.ov,.sheet{animation:none}}
 .sw{width:52px;height:30px;border-radius:999px;background:#DC2626;position:relative;border:0;flex:none;cursor:pointer;transition:background .2s;padding:0}
 .sw::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.25);transition:transform .2s}
@@ -166,11 +168,11 @@ button,a{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .brand svg{width:22px;height:22px}
 .brand b{color:#B08D3C}
 [data-sid],[data-act=student]{-webkit-touch-callout:none}
-.peekov{align-items:center;padding:16px}
-.peek{background:var(--card);border-radius:26px;width:100%;max-width:380px;padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 24px 60px rgba(15,17,40,.35);animation:pop .3s cubic-bezier(.2,1.2,.4,1) both}
-@keyframes pop{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:none}}
-.lp{animation:lpPress .45s ease}
-@keyframes lpPress{50%{transform:scale(.97)}}
+.peekov{align-items:center;padding:16px;background:rgba(15,17,40,.25);-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5)}
+.peek{background:var(--card);border-radius:26px;width:100%;max-width:380px;padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 24px 60px rgba(15,17,40,.35);animation:pop .46s cubic-bezier(.34,1.4,.64,1) both;will-change:transform,opacity}
+@keyframes pop{from{opacity:0;transform:scale(.86) translate3d(0,14px,0)}to{opacity:1;transform:scale(1) translate3d(0,0,0)}}
+[data-sid],[data-act=student]{transition:transform .25s cubic-bezier(.22,1,.36,1)}
+.lp{transform:scale(.965);transition:transform .45s cubic-bezier(.22,1,.36,1)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));background:var(--strong);color:var(--strong-ink);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:700;z-index:20}
 .note{font-size:13px;color:var(--muted)}
 .tbl{width:100%;border-collapse:collapse;font-size:14px}
@@ -352,8 +354,10 @@ async function del(col,id){try{await db.collection(col).doc(id).delete()}catch(e
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
 const stuById=id=>S.students.find(s=>s.id===id);
-const lesById=()=>{const m={};for(const l of S.lessons)m[l.id]=l;return m};
-function lessonsFor(date){
+let VER=0;const MC={v:-1,byId:null,lf:{},bal:{}};const mc=()=>{if(MC.v!==VER){MC.v=VER;MC.byId=null;MC.lf={};MC.bal={}}return MC};
+const lesById=()=>{const c=mc();if(!c.byId){const m={};for(const l of S.lessons)m[l.id]=l;c.byId=m}return c.byId};
+function lessonsFor(date){const c=mc();return c.lf[date]||(c.lf[date]=lessonsFor0(date))}
+function lessonsFor0(date){
   const byId=lesById(),out=[],d=pd(date),wd=dow(d);
   for(const s of S.students){
     if(s.active===false)continue;
@@ -369,7 +373,8 @@ function lessonsFor(date){
   return out.sort((a,b)=>a.time.localeCompare(b.time));
 }
 function doneOf(sid){return S.lessons.filter(l=>l.studentId===sid&&l.status==='done').sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))}
-function balance(sid){
+function balance(sid){const c=mc();return c.bal[sid]||(c.bal[sid]=balance0(sid))}
+function balance0(sid){
   const done=doneOf(sid),charged=done.reduce((t,l)=>t+(+l.price||0),0);
   const unpaid=done.filter(l=>!l.paid);const ld=unpaid.reduce((t,l)=>t+(+l.price||0),0);const prev=Math.max(0,+(stuById(sid)?.prevDebt)||0);
   return {charged,paid:charged-ld,debt:ld+prev,lessonDebt:ld,prev,credit:0,unpaid,done};
@@ -588,8 +593,8 @@ function vStats(){
 }
 
 /* ---------- sheets ---------- */
-function sheet(html){const ex=layer.querySelector('.sheet');if(ex){ex.innerHTML=html;return}layer.innerHTML=`<div class="ov" data-act="closeOv"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`}
-function closeSheet(){layer.innerHTML=''}
+let closeTok=0;function sheet(html){const ex=layer.querySelector('.ov:not(.out) .sheet');if(ex){ex.innerHTML=html;return}closeTok++;layer.innerHTML=`<div class="ov" data-act="closeOv"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`}
+function closeSheet(){const ov=layer.querySelector('.ov');if(!ov||ov.classList.contains('out'))return;ov.classList.add('out');const t=++closeTok;setTimeout(()=>{if(t===closeTok)layer.innerHTML=''},230)}
 const shHead=t=>`<div class="between"><h2 style="font-size:22px">${t}</h2><button class="btn icon" data-act="close" aria-label="Закрыть">${ic('x')}</button></div>`;
 
 function shStudent(id){
@@ -709,9 +714,11 @@ function renderTabs(){
   document.getElementById('tabs').innerHTML=b(['today','Сегодня'])+b(['students','Ученики'])+`<button class="plus" data-act="quickAdd" aria-label="Добавить внеплановый урок"><span>${ic('plus')}</span>Урок</button>`+b(['pay','Долг'])+b(['stats','Статистика']);
 }
 const TORD=['today','students','student','pay','stats'];let lastTab='today';
-function go(){const dir=Math.sign(TORD.indexOf(ui.tab)-TORD.indexOf(lastTab));lastTab=ui.tab;render();scrollTo(0,0);
-  const red=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if(app.animate&&!red){app.getAnimations().forEach(a=>a.cancel());app.animate([{opacity:0,transform:`translateX(${dir*28}px)`},{opacity:1,transform:'none'}],{duration:320,easing:'cubic-bezier(.2,.8,.2,1)'})}}
+function go(){const dir=Math.sign(TORD.indexOf(ui.tab)-TORD.indexOf(lastTab));lastTab=ui.tab;renderTabs();
+  requestAnimationFrame(()=>{render();scrollTo(0,0);
+    if(!app.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    app.getAnimations().forEach(a=>a.cancel());
+    app.animate(dir?[{opacity:0,transform:`translate3d(${dir*22}px,0,0)`},{opacity:1,transform:'translate3d(0,0,0)'}]:[{opacity:.4,transform:'translate3d(0,6px,0)'},{opacity:1,transform:'translate3d(0,0,0)'}],{duration:dir?380:260,easing:'cubic-bezier(.22,1,.36,1)'})})}
 function render(){
   if(!db){app.innerHTML=`<div class="empty"><b>Загрузка…</b></div>`;renderTabs();return}
   if(!(loaded.students&&loaded.lessons&&loaded.payments)){app.innerHTML='<div class="empty"><b>Загрузка…</b></div>';renderTabs();return}
@@ -788,7 +795,7 @@ function peek(sid){
   const r=b.done.filter(l=>l.activity);const aA=avg(r.map(l=>+l.activity)),aP=avg(r.map(l=>+l.performance||0).filter(Boolean));
   const sch=(s.schedule||[]).slice().sort((a,b)=>a.day-b.day).map(x=>`${DAYS[x.day]||'день ?'} ${x.time||'время ?'}`).join(', ')||'не решено';
   const row=(k,v)=>`<div class="between" style="font-size:14px"><span class="note">${k}</span><b style="text-align:right">${v}</b></div>`;
-  layer.innerHTML=`<div class="ov peekov" data-act="closeOv"><div class="peek" role="dialog" aria-modal="true" aria-label="${esc(s.name)}">
+  closeTok++;layer.innerHTML=`<div class="ov peekov" data-act="closeOv"><div class="peek" role="dialog" aria-modal="true" aria-label="${esc(s.name)}">
   <div class="row" style="gap:12px">${avHTML(s,'width:56px;height:56px;border-radius:18px')}<div class="grow"><b style="font-size:19px">${esc(s.name)}</b><div class="note">${s.grade?esc(s.grade)+' класс · ':''}${esc(s.goal||'Школа')}</div></div><button class="btn icon" data-act="close" aria-label="Закрыть">${ic('x')}</button></div>
   <div class="tiles"><div class="tile" style="background:${b.debt>0?'var(--bad-bg)':'var(--ok-bg)'}"><b style="font-size:16px;color:${b.debt>0?'var(--bad)':'var(--ok)'}">${money(b.debt)}</b><span>долг</span></div><div class="tile" style="background:var(--bg)"><b style="font-size:16px">${money(s.price)}</b><span>за урок</span></div><div class="tile" style="background:var(--bg)"><b style="font-size:16px">${b.done.length}</b><span>${plural(b.done.length,'урок','урока','уроков')}</span></div></div>
   ${row('Расписание',esc(sch))}${row('Следующий урок',nx?esc(human(nx.date))+', '+esc(nx.time):'—')}${row('Прошлая тема',esc(ld?.topic||'—'))}${row('Оценки',aA?`<span class="chip c-next">${f1(aA)}</span> <span class="chip c-ok">${f1(aP)}</span>`:'—')}${row('Родитель',esc(s.parentName||'—'))}
@@ -811,7 +818,7 @@ render();
   try{db=window.claude?await window.claude.use('db'):null}catch(_){db=null}
   if(!db){render();return}
   for(const c of ['students','lessons','payments']){
-    db.collection(c).onSnapshot(snap=>{S[c]=snap.docs.map(d=>({id:d.id,...d.data()}));loaded[c]=true;render()},err=>{toast('Связь с хранилищем потеряна, обновите страницу')});
+    db.collection(c).onSnapshot(snap=>{S[c]=snap.docs.map(d=>({id:d.id,...d.data()}));VER++;loaded[c]=true;render()},err=>{toast('Связь с хранилищем потеряна, обновите страницу')});
   }
 })();
 }
