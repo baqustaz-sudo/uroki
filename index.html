@@ -143,6 +143,9 @@ button,a{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 @keyframes up{from{transform:translateY(40px);opacity:.6}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.enter>*,.ov,.sheet{animation:none}}
+.sw{width:52px;height:30px;border-radius:999px;background:#DC2626;position:relative;border:0;flex:none;cursor:pointer;transition:background .2s;padding:0}
+.sw::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.25);transition:transform .2s}
+.sw.on{background:#16A34A}.sw.on::after{transform:translateX(22px)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));background:var(--strong);color:var(--strong-ink);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:700;z-index:20}
 .note{font-size:13px;color:var(--muted)}
 .tbl{width:100%;border-collapse:collapse;font-size:14px}
@@ -377,7 +380,9 @@ function headerCal(){
   <div class="row" style="gap:6px"><button class="btn icon" data-act="day" data-n="-1" aria-label="Предыдущий ${lbl}">${ic('l')}</button>${isNow?'':`<button class="btn sm" data-act="day" data-n="0">Сейчас</button>`}<button class="btn icon" data-act="day" data-n="1" aria-label="Следующий ${lbl}">${ic('r')}</button></div></header>`;
 }
 const viewSeg=()=>`<div class="seg" role="group" aria-label="Вид расписания">${[['day','День'],['week','Неделя'],['month','Месяц']].map(([k,t])=>`<button class="${ui.view===k?'on':''}" data-act="view" data-v="${k}">${t}</button>`).join('')}</div>`;
-function miniRow(l){const s=stuById(l.studentId);return `<div class="li" style="background:transparent;padding-right:0;border-top:1px solid var(--line);border-radius:0"><button class="item" style="padding:9px 0" data-act="lesson" data-id="${esc(l.id)}" data-date="${esc(l.date)}"><span class="t" style="width:46px;font-size:14px">${esc(l.time)}</span><span class="m"><b style="font-size:14px">${esc(s.name)}</b></span>${l.status==='done'?'':statusChip(l,false)}</button>${l.status==='done'?pdBtn(l):''}</div>`}
+function heldSw(l){if(l.status==='cancelled'||l.status==='missed')return '';const on=l.status==='done';
+  return `<span style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;padding:8px 0"><span class="row" style="gap:6px"><small style="font-size:11px;font-weight:700;color:${on?'var(--ok)':'var(--bad)'}">${on?'Проведён':'Не проведён'}</small><button class="sw ${on?'on':''}" role="switch" aria-checked="${on}" aria-label="Урок проведён" data-act="held" data-id="${esc(l.id)}" data-date="${esc(l.date)}"></button></span>${on?pdBtn(l):''}</span>`}
+function miniRow(l){const s=stuById(l.studentId);return `<div class="li" style="background:transparent;padding-right:0;border-top:1px solid var(--line);border-radius:0"><button class="item" style="padding:9px 0" data-act="lesson" data-id="${esc(l.id)}" data-date="${esc(l.date)}"><span class="t" style="width:46px;font-size:14px">${esc(l.time)}</span><span class="m"><b style="font-size:14px">${esc(s.name)}</b></span>${l.status==='done'||l.status==='planned'?'':statusChip(l,false)}</button>${heldSw(l)}</div>`}
 function vWeek(){
   const ws=pd(weekStart(ui.date)),today=ymd(new Date());const f=forecast(ymd(ws),ymd(addD(ws,6)));
   let h=`<section class="gold"><div class="between" style="align-items:flex-start"><div><div class="lbl">Доход за неделю · прогноз</div><div class="big">${money(f.total)}</div></div><span class="chipcard" aria-hidden="true"></span></div><div class="pair"><span>Проведено<b>${money(f.done)} · ${f.nd}</b></span><span>Впереди<b>${money(f.plan)} · ${f.np}</b></span></div></section>`;
@@ -420,7 +425,7 @@ function vToday(){
   if(!list.length)h+=`<div class="card note">В этот день уроков нет.</div>`;
   for(const l of list){const s=stuById(l.studentId),ld=lastDone(s.id);
     const topic=l.topic||(l.status==='planned'?ld?.nextTopic:'')||'';
-    h+=`<div class="li"><button class="item" data-act="lesson" data-id="${esc(l.id)}" data-date="${esc(date)}"><span class="t">${esc(l.time)}</span><span class="m"><b>${esc(s.name)}${s.grade?` · ${esc(s.grade)} кл`:''}</b><span>${esc(topic||'Тема не указана')}</span></span>${l.status==='done'?'':statusChip(l,nxt&&nxt.id===l.id)}</button>${l.status==='done'?pdBtn(l):''}</div>`}
+    h+=`<div class="li"><button class="item" data-act="lesson" data-id="${esc(l.id)}" data-date="${esc(date)}"><span class="t">${esc(l.time)}</span><span class="m"><b>${esc(s.name)}${s.grade?` · ${esc(s.grade)} кл`:''}</b><span>${esc(topic||'Тема не указана')}</span></span>${l.status==='done'||l.status==='planned'?'':statusChip(l,false)}</button>${heldSw(l)}</div>`}
   h+=`</section>`;
   const und=S.students.filter(s=>s.active!==false&&(!(s.schedule||[]).length||(s.schedule||[]).some(x=>+x.day<0||!x.time)));
   if(und.length)h+=`<section class="card" style="gap:10px"><b>Не решено время занятий</b><div class="chips">${und.map(s=>`<button class="tg" data-act="editStudent" data-id="${esc(s.id)}">${esc(s.name)}</button>`).join('')}</div><div class="note">Нажмите на ученика, чтобы указать день и время.</div></section>`;
@@ -698,6 +703,9 @@ document.addEventListener('click',async e=>{
   if(a==='newStudent'){shStudent(null);return}
   if(a==='editStudent'){shStudent(id);return}
   if(a==='slotAdd'){readStudentForm();ui.edit.schedule.push({day:0,time:'16:00'});renderStudentSheet(layer.querySelector('[data-act=saveStudent]').dataset.id);return}
+  if(a==='held'){const l=lessonsFor(el.dataset.date).find(x=>x.id===id);if(!l)return;const s=stuById(l.studentId);const on=l.status!=='done';el.classList.toggle('on',on);
+    const body={studentId:l.studentId,date:l.date,time:l.time,status:on?'done':'planned',topic:l.topic||'',activity:l.activity||0,performance:l.performance||0,tags:l.tags||[],homework:l.homework||'',nextTopic:l.nextTopic||'',comment:l.comment||'',price:l.price??s.price,paid:on?!!l.paid:false,paidAt:on?(l.paidAt||''):'',updatedAt:Date.now()};
+    setTimeout(async()=>{try{await save('lessons',id,body);if(on)toast('Урок отмечен. Нажмите на него, чтобы поставить оценки')}catch(_){}},220);return}
   if(a==='avPick'){readStudentForm();ui.edit.avatar=el.dataset.v;renderStudentSheet(layer.querySelector('[data-act=saveStudent]').dataset.id);return}
   if(a==='slotUnd'){readStudentForm();const sl=ui.edit.schedule[+el.dataset.i];sl.time=sl.time?'':'16:00';renderStudentSheet(layer.querySelector('[data-act=saveStudent]').dataset.id);return}
   if(a==='slotDel'){readStudentForm();ui.edit.schedule.splice(+el.dataset.i,1);renderStudentSheet(layer.querySelector('[data-act=saveStudent]').dataset.id);return}
