@@ -1,10 +1,10 @@
 {
- "name": "Уроки физики",
- "short_name": "Уроки",
+ "name": "FizTime",
+ "short_name": "FizTime",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "background_color": "#F4F5FA",
+ "background_color": "#312E81",
  "theme_color": "#F4F5FA",
  "lang": "ru",
  "icons": [

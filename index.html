@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Уроки">
+<meta name="apple-mobile-web-app-title" content="FizTime">
 <meta name="theme-color" content="#F4F5FA">
 <meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="manifest.webmanifest">
@@ -16,7 +16,7 @@
 <script src="lib/firebase-auth-compat.js"></script>
 <script src="lib/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
-<title>Уроки физики</title>
+<title>FizTime</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -146,6 +146,31 @@ button,a{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .sw{width:52px;height:30px;border-radius:999px;background:#DC2626;position:relative;border:0;flex:none;cursor:pointer;transition:background .2s;padding:0}
 .sw::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.25);transition:transform .2s}
 .sw.on{background:#16A34A}.sw.on::after{transform:translateX(22px)}
+#splash{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 80% at 50% 35%,#4F46E5 0%,#312E81 55%,#1E1B4B 100%);animation:spOut .55s cubic-bezier(.6,0,.2,1) 1.7s forwards}
+.sp-in{display:flex;flex-direction:column;align-items:center;gap:14px}
+.sp-atom{width:132px;height:132px;overflow:visible;filter:drop-shadow(0 6px 18px rgba(0,0,0,.35))}
+.sp-rot{transform-origin:60px 60px;animation:spRot 2.4s cubic-bezier(.3,0,.2,1) both}
+.sp-orb{stroke-dasharray:100;stroke-dashoffset:100;animation:spDraw .9s cubic-bezier(.6,0,.2,1) forwards}
+.sp-orb.o2{animation-delay:.12s}.sp-orb.o3{animation-delay:.24s}
+.sp-nuc{transform-origin:60px 60px;transform:scale(0);animation:spPop .5s cubic-bezier(.3,1.6,.5,1) .55s forwards}
+.sp-name{font:800 44px/1 Manrope,system-ui,sans-serif;letter-spacing:-.03em;color:#fff;opacity:0;transform:translateY(12px);animation:spUp .6s cubic-bezier(.2,.8,.2,1) .7s forwards}
+.sp-name b{background:linear-gradient(135deg,#F3E7C4,#C9B27C 50%,#F3E7C4);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sp-sub{font:600 14px Manrope,sans-serif;color:#C7D2FE;letter-spacing:.02em;opacity:0;animation:spUp .6s ease .95s forwards}
+@keyframes spDraw{to{stroke-dashoffset:0}}
+@keyframes spRot{from{transform:rotate(-90deg) scale(.6)}to{transform:none}}
+@keyframes spPop{to{transform:scale(1)}}
+@keyframes spUp{to{opacity:1;transform:none}}
+@keyframes spOut{to{opacity:0;transform:scale(1.08);visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#splash{animation-delay:.4s}.sp-rot,.sp-orb,.sp-nuc,.sp-name,.sp-sub{animation-duration:.01s;animation-delay:0s}}
+.brand{display:flex;align-items:center;gap:7px;font-weight:800;font-size:17px;letter-spacing:-.02em;color:var(--acc);margin-bottom:-6px}
+.brand svg{width:22px;height:22px}
+.brand b{color:#B08D3C}
+[data-sid],[data-act=student]{-webkit-touch-callout:none}
+.peekov{align-items:center;padding:16px}
+.peek{background:var(--card);border-radius:26px;width:100%;max-width:380px;padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 24px 60px rgba(15,17,40,.35);animation:pop .3s cubic-bezier(.2,1.2,.4,1) both}
+@keyframes pop{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:none}}
+.lp{animation:lpPress .45s ease}
+@keyframes lpPress{50%{transform:scale(.97)}}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));background:var(--strong);color:var(--strong-ink);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:700;z-index:20}
 .note{font-size:13px;color:var(--muted)}
 .tbl{width:100%;border-collapse:collapse;font-size:14px}
@@ -157,6 +182,13 @@ details summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--acc-in
 </head>
 <body>
 
+<div id="splash" aria-hidden="true"><div class="sp-in">
+<svg class="sp-atom" viewBox="0 0 120 120"><defs><linearGradient id="spg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F3E7C4"/><stop offset=".5" stop-color="#D4BC85"/><stop offset="1" stop-color="#F7ECCB"/></linearGradient></defs>
+<g class="sp-rot"><g fill="none" stroke="url(#spg)" stroke-width="4" stroke-linecap="round"><ellipse class="sp-orb" cx="60" cy="60" rx="52" ry="19" pathLength="100"/><ellipse class="sp-orb o2" cx="60" cy="60" rx="52" ry="19" pathLength="100" transform="rotate(60 60 60)"/><ellipse class="sp-orb o3" cx="60" cy="60" rx="52" ry="19" pathLength="100" transform="rotate(120 60 60)"/></g>
+<g transform="rotate(60 60 60)"><circle r="4.5" fill="#fff"><animateMotion dur="1.6s" repeatCount="indefinite" path="M8 60a52 19 0 1 0 104 0a52 19 0 1 0 -104 0"/></circle></g>
+<g transform="rotate(120 60 60)"><circle r="4.5" fill="#fff"><animateMotion dur="1.9s" repeatCount="indefinite" path="M112 60a52 19 0 1 0 -104 0a52 19 0 1 0 104 0"/></circle></g></g>
+<circle class="sp-nuc" cx="60" cy="60" r="9" fill="url(#spg)"/></svg>
+<div class="sp-name"><span>Fiz</span><b>Time</b></div><div class="sp-sub">уроки физики</div></div></div>
 <main id="app"><div class="empty"><b>Загрузка…</b></div></main>
 <nav class="tabs" id="tabs"></nav>
 <div id="layer"></div>
@@ -220,7 +252,7 @@ function cloudDB(){
 }
 function showLogin(auth){
   const app=document.getElementById('app');
-  app.innerHTML=`<header style="padding-top:24px"><div class="sub">Уроки физики</div><h1>Вход</h1></header>
+  app.innerHTML=`<header style="padding-top:24px"><div class="sub">FizTime</div><h1>Вход</h1></header>
   <form class="card" id="loginForm" novalidate>
     <div class="note">Данные хранятся в облаке и видны только вам. Войдите на любом телефоне той же почтой и паролем.</div>
     <label class="f">Почта<input id="lg_e" type="email" autocomplete="username" inputmode="email" required></label>
@@ -427,7 +459,7 @@ function vToday(){
   if(!list.length)h+=`<div class="card note">В этот день уроков нет.</div>`;
   for(const l of list){const s=stuById(l.studentId),ld=lastDone(s.id);
     const topic=l.topic||(l.status==='planned'?ld?.nextTopic:'')||'';
-    h+=`<div class="li"><button class="item" data-act="lesson" data-id="${esc(l.id)}" data-date="${esc(date)}"><span class="t">${esc(l.time)}</span><span class="m"><b>${esc(s.name)}${s.grade?` · ${esc(s.grade)} кл`:''}</b><span>${esc(topic||'Тема не указана')}</span></span>${l.status==='done'||l.status==='planned'?'':statusChip(l,false)}</button>${heldSw(l)}</div>`}
+    h+=`<div class="li"><button class="item" data-sid="${esc(l.studentId)}" data-act="lesson" data-id="${esc(l.id)}" data-date="${esc(date)}"><span class="t">${esc(l.time)}</span><span class="m"><b>${esc(s.name)}${s.grade?` · ${esc(s.grade)} кл`:''}</b><span>${esc(topic||'Тема не указана')}</span></span>${l.status==='done'||l.status==='planned'?'':statusChip(l,false)}</button>${heldSw(l)}</div>`}
   h+=`</section>`;
   const und=S.students.filter(s=>s.active!==false&&(!(s.schedule||[]).length||(s.schedule||[]).some(x=>+x.day<0||!x.time)));
   if(und.length)h+=`<section class="card" style="gap:10px"><b>Не решено время занятий</b><div class="chips">${und.map(s=>`<button class="tg" data-act="editStudent" data-id="${esc(s.id)}">${esc(s.name)}</button>`).join('')}</div><div class="note">Нажмите на ученика, чтобы указать день и время.</div></section>`;
@@ -509,7 +541,7 @@ function vPay(){
   if(!rows.length)return h+`<div class="card empty"><b>Учеников пока нет</b><span>Добавьте учеников, и здесь появится, кто сколько должен.</span></div>`;
   h+=`<div class="between note" style="padding:0 4px;font-weight:700"><span>Ученик · проведено уроков</span><span>Долг</span></div>`;
   for(const {s,b} of rows){const open=ui.openDebt===s.id;
-    h+=`<div style="display:flex;flex-direction:column;gap:0"><button class="debt-row" data-act="debtOpen" data-id="${esc(s.id)}" aria-expanded="${open}" style="${open?'border-radius:16px 16px 0 0':''}">
+    h+=`<div style="display:flex;flex-direction:column;gap:0"><button class="debt-row" data-sid="${esc(s.id)}" data-act="debtOpen" data-id="${esc(s.id)}" aria-expanded="${open}" style="${open?'border-radius:16px 16px 0 0':''}">
       <b style="font-size:16px">${esc(s.name)}</b><span class="amt" style="color:${b.debt>0?'var(--bad)':'var(--ok)'}">${money(b.debt)}</span>
       <span class="note">${b.done.length} ${plural(b.done.length,'урок','урока','уроков')} на ${money(b.charged)}</span><span class="note" style="text-align:right">${b.debt>0?[b.unpaid.length?`${b.unpaid.length} ${plural(b.unpaid.length,'урок','урока','уроков')}`:'',b.prev?`старый ${money(b.prev)}`:''].filter(Boolean).join(' + '):'всё оплачено'}</span></button>
     ${open?`<div class="card" style="border-radius:0 0 16px 16px;border-top:1px solid var(--line);padding-top:10px">
@@ -676,12 +708,15 @@ function renderTabs(){
   const b=([k,n])=>`<button class="${t===k?'on':''}" data-act="tab" data-tab="${k}" ${t===k?'aria-current="page"':''}>${ic(k)}${n}</button>`;
   document.getElementById('tabs').innerHTML=b(['today','Сегодня'])+b(['students','Ученики'])+`<button class="plus" data-act="quickAdd" aria-label="Добавить внеплановый урок"><span>${ic('plus')}</span>Урок</button>`+b(['pay','Долг'])+b(['stats','Статистика']);
 }
-function go(){render();scrollTo(0,0);app.classList.remove('enter');void app.offsetWidth;app.classList.add('enter')}
+const TORD=['today','students','student','pay','stats'];let lastTab='today';
+function go(){const dir=Math.sign(TORD.indexOf(ui.tab)-TORD.indexOf(lastTab));lastTab=ui.tab;render();scrollTo(0,0);
+  const red=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(app.animate&&!red){app.getAnimations().forEach(a=>a.cancel());app.animate([{opacity:0,transform:`translateX(${dir*28}px)`},{opacity:1,transform:'none'}],{duration:320,easing:'cubic-bezier(.2,.8,.2,1)'})}}
 function render(){
   if(!db){app.innerHTML=`<div class="empty"><b>Загрузка…</b></div>`;renderTabs();return}
   if(!(loaded.students&&loaded.lessons&&loaded.payments)){app.innerHTML='<div class="empty"><b>Загрузка…</b></div>';renderTabs();return}
   const f=document.activeElement&&document.activeElement.id==='q';
-  app.innerHTML={today:vToday,students:vStudents,student:vStudent,pay:vPay,stats:vStats}[ui.tab]();
+  app.innerHTML=`<div class="brand"><svg viewBox=\"0 0 64 64\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"4\"><ellipse cx=\"32\" cy=\"32\" rx=\"27\" ry=\"10\"/><ellipse cx=\"32\" cy=\"32\" rx=\"27\" ry=\"10\" transform=\"rotate(60 32 32)\"/><ellipse cx=\"32\" cy=\"32\" rx=\"27\" ry=\"10\" transform=\"rotate(120 32 32)\"/></g><circle cx=\"32\" cy=\"32\" r=\"5\" fill=\"currentColor\"/></svg><span>Fiz<b>Time</b></span></div>`+{today:vToday,students:vStudents,student:vStudent,pay:vPay,stats:vStats}[ui.tab]();
   renderTabs();
   if(f){const q=document.getElementById('q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
 }
@@ -701,7 +736,7 @@ document.addEventListener('click',async e=>{
   if(a==='openDay'){ui.date=el.dataset.d;ui.view='day';go();return}
   if(a==='mon'){let[y,m]=ui.month.split('-').map(Number);m+=+el.dataset.n;if(m<1){m=12;y--}if(m>12){m=1;y++}ui.month=`${y}-${pad(m)}`;render();return}
   if(a==='sf'){ui.stuFilter=el.dataset.v;render();return}
-  if(a==='student'){ui.student=id;ui.tab='student';go();return}
+  if(a==='student'){ui.student=id;ui.tab='student';closeSheet();go();return}
   if(a==='newStudent'){shStudent(null);return}
   if(a==='editStudent'){shStudent(id);return}
   if(a==='slotAdd'){readStudentForm();ui.edit.schedule.push({day:0,time:'16:00'});renderStudentSheet(layer.querySelector('[data-act=saveStudent]').dataset.id);return}
@@ -741,13 +776,36 @@ document.addEventListener('click',async e=>{
   if(a==='delPay'){shConfirm('Удалить эту оплату?','delPayOk',id);return}
   if(a==='delPayOk'){closeSheet();await del('payments',id);return}
   if(a==='backup'){const name=`uroki-backup-${ymd(new Date())}.json`;const file=new File([JSON.stringify({students:S.students,lessons:S.lessons,payments:S.payments},null,1)],name,{type:'application/json'});
-    try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Копия: Уроки физики'});localStorage.setItem('uroki-last-backup',ymd(new Date()));render();return}}catch(e){if(e&&e.name==='AbortError')return}
+    try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Копия FizTime'});localStorage.setItem('uroki-last-backup',ymd(new Date()));render();return}}catch(e){if(e&&e.name==='AbortError')return}
     const u=URL.createObjectURL(file);const x=document.createElement('a');x.href=u;x.download=name;document.body.appendChild(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);localStorage.setItem('uroki-last-backup',ymd(new Date()));render();return}
   if(a==='restore'){document.getElementById('restoreFile').click();return}
   if(a==='logout'){window.__cloud&&window.__cloud.signOut();return}
   if(a==='restoreOk'){window.__restore&&window.__restore();closeSheet();toast('Данные восстановлены');return}
 });
 
+function peek(sid){
+  const s=stuById(sid);if(!s)return;const b=balance(s.id),ld=b.done[b.done.length-1],nx=nextSlot(s);
+  const r=b.done.filter(l=>l.activity);const aA=avg(r.map(l=>+l.activity)),aP=avg(r.map(l=>+l.performance||0).filter(Boolean));
+  const sch=(s.schedule||[]).slice().sort((a,b)=>a.day-b.day).map(x=>`${DAYS[x.day]||'день ?'} ${x.time||'время ?'}`).join(', ')||'не решено';
+  const row=(k,v)=>`<div class="between" style="font-size:14px"><span class="note">${k}</span><b style="text-align:right">${v}</b></div>`;
+  layer.innerHTML=`<div class="ov peekov" data-act="closeOv"><div class="peek" role="dialog" aria-modal="true" aria-label="${esc(s.name)}">
+  <div class="row" style="gap:12px">${avHTML(s,'width:56px;height:56px;border-radius:18px')}<div class="grow"><b style="font-size:19px">${esc(s.name)}</b><div class="note">${s.grade?esc(s.grade)+' класс · ':''}${esc(s.goal||'Школа')}</div></div><button class="btn icon" data-act="close" aria-label="Закрыть">${ic('x')}</button></div>
+  <div class="tiles"><div class="tile" style="background:${b.debt>0?'var(--bad-bg)':'var(--ok-bg)'}"><b style="font-size:16px;color:${b.debt>0?'var(--bad)':'var(--ok)'}">${money(b.debt)}</b><span>долг</span></div><div class="tile" style="background:var(--bg)"><b style="font-size:16px">${money(s.price)}</b><span>за урок</span></div><div class="tile" style="background:var(--bg)"><b style="font-size:16px">${b.done.length}</b><span>${plural(b.done.length,'урок','урока','уроков')}</span></div></div>
+  ${row('Расписание',esc(sch))}${row('Следующий урок',nx?esc(human(nx.date))+', '+esc(nx.time):'—')}${row('Прошлая тема',esc(ld?.topic||'—'))}${row('Оценки',aA?`<span class="chip c-next">${f1(aA)}</span> <span class="chip c-ok">${f1(aP)}</span>`:'—')}${row('Родитель',esc(s.parentName||'—'))}
+  <div class="row">${s.parentPhone?`<a class="btn wa grow" href="${esc(waLink(s.parentPhone,''))}" target="_blank" rel="noopener">${ic('wa')}WhatsApp</a>`:''}<button class="btn pri grow" data-act="student" data-id="${esc(s.id)}">Открыть</button></div></div></div>`;
+}
+{let lpT=null,lpFired=false,sx=0,sy=0,lpEl=null;
+ const cancel=()=>{clearTimeout(lpT);lpT=null;if(lpEl)lpEl.classList.remove('lp')};
+ document.addEventListener('pointerdown',e=>{const el=e.target.closest('[data-sid],[data-act=student]');if(!el||el.closest('.peek')||e.target.closest('.sw,.pd'))return;
+   lpFired=false;sx=e.clientX;sy=e.clientY;lpEl=el;cancel();lpEl=el;el.classList.add('lp');
+   lpT=setTimeout(()=>{lpFired=true;el.classList.remove('lp');try{navigator.vibrate&&navigator.vibrate(12)}catch(_){}peek(el.dataset.sid||el.dataset.id)},450)});
+ document.addEventListener('pointermove',e=>{if(lpT&&Math.hypot(e.clientX-sx,e.clientY-sy)>8)cancel()});
+ ['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,cancel));
+ document.addEventListener('scroll',cancel,{passive:true});
+ document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
+ document.addEventListener('contextmenu',e=>{if(e.target.closest('[data-sid],[data-act=student]'))e.preventDefault()});
+}
+setTimeout(()=>{const sp=document.getElementById('splash');if(sp)sp.remove()},2400);
 render();
 (async()=>{
   try{db=window.claude?await window.claude.use('db'):null}catch(_){db=null}
