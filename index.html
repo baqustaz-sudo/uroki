@@ -64,7 +64,7 @@ h2{margin:0;font-size:18px;font-weight:800}
 .item .m span{font-size:13px;color:var(--muted)}
 .av{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;color:#151827;flex:none;overflow:hidden}
 .av svg{width:100%;height:100%;display:block}
-.avpick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.avpick{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .avpick button{aspect-ratio:1;border-radius:16px;border:2px solid transparent;padding:0;overflow:hidden;cursor:pointer;background:var(--bg);font-weight:800;font-size:15px}
 .avpick button.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--card) inset}
 .avpick svg{width:100%;height:100%;display:block}
@@ -289,7 +289,9 @@ const AV={
  g2:{bg:'#DDD6FE',skin:'#E0AC85',hair:'#5A3A22',shirt:'#6D28D9',style:'pony'},
  g3:{bg:'#FED7AA',skin:'#F1C9A5',hair:'#1F1A17',shirt:'#C2410C',style:'buns'},
  g4:{bg:'#A7F3D0',skin:'#E8B892',hair:'#8A5A2B',shirt:'#047857',style:'bob'}};
-function avSVG(k){const a=AV[k];if(!a)return '';const {bg,skin,hair,shirt,style}=a;const girl=k[0]==='g';
+const PAIRS={gg:['g1','g3','#FBCFE8'],bb:['b1','b2','#C7D2FE'],bg:['b3','g4','#FDE68A']};
+function avSVG(k){if(PAIRS[k]){const [a,b,bg]=PAIRS[k];return `<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="${bg}"/><g transform="translate(17 8) scale(.84)">${avFig(b)}</g><g transform="translate(-7 12) scale(.84)">${avFig(a)}</g></svg>`}return AV[k]?`<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="${AV[k].bg}"/>${avFig(k)}</svg>`:''}
+function avFig(k){const a=AV[k];if(!a)return '';const {bg,skin,hair,shirt,style}=a;const girl=k[0]==='g';
  let back='',front='',acc='';
  if(style==='short')front=`<path d="M19 29c0-9 6-14 13-14s13 5 13 14c-3-4-7-6-13-6s-10 2-13 6z" fill="${hair}"/>`;
  if(style==='spiky')front=`<path d="M19 29l1-9 4 3 3-7 4 5 4-6 3 6 4-3 2 11c-4-3-8-5-13-5s-9 2-13 5z" fill="${hair}"/>`;
@@ -299,8 +301,8 @@ function avSVG(k){const a=AV[k];if(!a)return '';const {bg,skin,hair,shirt,style}
  if(style==='pony'){back=`<path d="M44 18c6 1 9 7 7 15-1 4-4 6-6 5 2-6 1-12-3-15z" fill="${hair}"/>`;front=`<path d="M19 29c0-9 6-14 13-14s13 5 13 14c-2-3-6-6-13-6s-11 3-13 6z" fill="${hair}"/>`;acc=`<circle cx="45" cy="19" r="2.2" fill="#F472B6"/>`}
  if(style==='buns'){back=`<circle cx="20" cy="18" r="6" fill="${hair}"/><circle cx="44" cy="18" r="6" fill="${hair}"/>`;front=`<path d="M19 29c0-9 6-14 13-14s13 5 13 14c-3-4-8-7-13-7s-10 3-13 7z" fill="${hair}"/>`}
  if(style==='bob'){back=`<path d="M17 36c-1-13 5-20 15-20s16 7 15 20c-2 2-4 2-5 0H22c-1 2-3 2-5 0z" fill="${hair}"/>`;front=`<path d="M19 28c1-8 6-12 13-12s12 4 13 12c-5 0-10-2-13-6-3 4-8 6-13 6z" fill="${hair}"/>`;acc=`<path d="M40 15l5-4v8zM50 15l-5-4v8z" fill="#F43F5E"/><circle cx="45" cy="15" r="1.6" fill="#BE123C"/>`}
- return `<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="${bg}"/>${back}<path d="M12 66c1-12 9-18 20-18s19 6 20 18z" fill="${shirt}"/><rect x="28.5" y="40" width="7" height="9" rx="3" fill="${skin}"/><circle cx="32" cy="30" r="13" fill="${skin}"/>${girl?`<circle cx="24.5" cy="35" r="2.2" fill="#F9A8B8" opacity=".7"/><circle cx="39.5" cy="35" r="2.2" fill="#F9A8B8" opacity=".7"/>`:''}<circle cx="27" cy="31" r="1.7" fill="#1F1A17"/><circle cx="37" cy="31" r="1.7" fill="#1F1A17"/><path d="M28.5 36q3.5 3 7 0" fill="none" stroke="#7C2D12" stroke-width="1.6" stroke-linecap="round"/>${front}${acc}</svg>`}
-const avHTML=(s,st)=>`<span class="av" style="${st||''};background:${tint(s.id||s.name)}">${AV[s.avatar]?avSVG(s.avatar):esc(initials(s.name))}</span>`;
+ return `${back}<path d="M12 66c1-12 9-18 20-18s19 6 20 18z" fill="${shirt}"/><rect x="28.5" y="40" width="7" height="9" rx="3" fill="${skin}"/><circle cx="32" cy="30" r="13" fill="${skin}"/>${girl?`<circle cx="24.5" cy="35" r="2.2" fill="#F9A8B8" opacity=".7"/><circle cx="39.5" cy="35" r="2.2" fill="#F9A8B8" opacity=".7"/>`:''}<circle cx="27" cy="31" r="1.7" fill="#1F1A17"/><circle cx="37" cy="31" r="1.7" fill="#1F1A17"/><path d="M28.5 36q3.5 3 7 0" fill="none" stroke="#7C2D12" stroke-width="1.6" stroke-linecap="round"/>${front}${acc}`}
+const avHTML=(s,st)=>`<span class="av" style="${st||''};background:${tint(s.id||s.name)}">${AV[s.avatar]||PAIRS[s.avatar]?avSVG(s.avatar):esc(initials(s.name))}</span>`;
 const initials=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
 const tint=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;return TINTS[h%TINTS.length]};
 const phoneDigits=p=>{let d=String(p||'').replace(/\D/g,'');if(d.length===11&&d[0]==='8')d='7'+d.slice(1);if(d.length===10)d='7'+d;return d};
@@ -566,7 +568,7 @@ function shStudent(id){
 function renderStudentSheet(id){
   const s=ui.edit;
   sheet(`${shHead(id?'Изменить ученика':'Новый ученик')}
-  <div class="f"><span>Аватар</span><div class="avpick" role="group" aria-label="Аватар">${['','b1','b2','b3','b4','g1','g2','g3','g4'].map(k=>`<button class="${(s.avatar||'')===k?'on':''}" data-act="avPick" data-v="${k}" aria-label="${k?(k[0]==='b'?'Мальчик ':'Девочка ')+k[1]:'Буквы'}" aria-pressed="${(s.avatar||'')===k}">${k?avSVG(k):'Аб'}</button>`).join('')}</div></div>
+  <div class="f"><span>Аватар</span><div class="avpick" role="group" aria-label="Аватар">${['','b1','b2','b3','b4','g1','g2','g3','g4','gg','bb','bg'].map(k=>`<button class="${(s.avatar||'')===k?'on':''}" data-act="avPick" data-v="${k}" aria-label="${({gg:'Две девочки',bb:'Два мальчика',bg:'Мальчик и девочка'})[k]||(k?(k[0]==='b'?'Мальчик ':'Девочка ')+k[1]:'Буквы')}" aria-pressed="${(s.avatar||'')===k}">${k?avSVG(k):'Аб'}</button>`).join('')}</div></div>
   <label class="f">Имя и фамилия<input id="s_name" value="${esc(s.name)}" autocomplete="off"></label>
   <div class="grid2"><label class="f">Класс<select id="s_grade">${['5','6','7','8','9','10','11','Студент','Другое'].map(g=>`<option ${String(s.grade)===g?'selected':''}>${g}</option>`).join('')}</select></label>
   <label class="f">Цель<select id="s_goal">${['Школа','ЕНТ','ЕГЭ','Олимпиада','Другое'].map(g=>`<option ${s.goal===g?'selected':''}>${g}</option>`).join('')}</select></label></div>
